@@ -68,3 +68,9 @@ To view the multipage app:
 ```
 streamlit run app/multipage/app.py
 ```
+
+<br>
+
+## Solutions
+
+Solutions for the exercises are on Dropbox (`Planet_HSMA/HSMA_7/solutions/2G_streamlit_solutions`). After the session, these should be uploaded to this GitHub repository.
