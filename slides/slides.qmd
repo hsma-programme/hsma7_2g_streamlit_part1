@@ -999,11 +999,11 @@ We can create interactive tables with `st.dataframe()` or static tables with `st
 
 Use `st.download_button()` to let users download objects. The object has to be converted to an accepted format - for a dataframe, this means using `to_csv()`.
 
+`on_click="ignore"` prevents the page from re-running when the button is clicked.
+
 ```{.python}
 {{< include code/simple/download_button.py >}}
 ```
-
-<br>
 
 ::: {.fragment}
 
