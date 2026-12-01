@@ -403,7 +403,7 @@
 <p>App:</p>
 <p><img data-src="images/st_headers.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.title("This is a title")
@@ -437,7 +437,7 @@ st.subheader("This is a subheader")
 </div><div class="column" style="width:50%;">
 <p><img data-src="images/st_text.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.write("Text")
@@ -473,7 +473,7 @@ st.code("Code")
 </div><div class="column" style="width:50%;">
 <p><img data-src="images/st_radio.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.radio(
@@ -508,7 +508,7 @@ st.radio(
 </div><div class="column" style="width:50%;">
 <p><img data-src="images/st_pills_seg.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.pills(
@@ -553,7 +553,7 @@ st.segmented_control(
 </div><div class="column" style="width:50%;">
 <p><img data-src="images/st_slider_input.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.slider(
@@ -978,7 +978,7 @@ For this app, we’ll include all everything in <code>Param</code>.</p>
 </div><div class="column" style="width:45%;">
 <p><img data-src="images/inputs_arrivals.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.slider(
@@ -1015,7 +1015,7 @@ st.slider(
 </div><div class="column" style="width:45%;">
 <p><img data-src="images/inputs_consultation.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.number_input(
@@ -1050,7 +1050,7 @@ st.number_input(
 </div><div class="column" style="width:45%;">
 <p><img data-src="images/inputs_nurses.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.pills(
@@ -1106,7 +1106,7 @@ st.pills(
 </div><div class="column" style="width:45%;">
 <p><img data-src="images/inputs_simulation.png"></p>
 <!--
-```krytfgfgcjjfpkh
+```lrklxnkttqrhgrg
 import streamlit as st
 
 st.slider(
@@ -1301,11 +1301,12 @@ st.slider(
 <section id="download-button" class="slide level2">
 <h2>Download button</h2>
 <p>Use <code>st.download_button()</code> to let users download objects. The object has to be converted to an accepted format - for a dataframe, this means using <code>to_csv()</code>.</p>
+<p><code>on_click="ignore"</code> prevents the page from re-running when the button is clicked.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a aria-label="1"></a>st.download_button(</span>
 <span id="cb26-2"><a aria-label="2"></a>    label<span class="op">=</span><span class="st">"Download table as CSV"</span>,</span>
 <span id="cb26-3"><a aria-label="3"></a>    data<span class="op">=</span>underlying.to_csv().encode(<span class="st">"utf-8"</span>),</span>
-<span id="cb26-4"><a aria-label="4"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><br></p>
+<span id="cb26-4"><a aria-label="4"></a>    on_click<span class="op">=</span><span class="st">"ignore"</span>,</span>
+<span id="cb26-5"><a aria-label="5"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="fragment">
 <p><strong>Note:</strong> <code>st.dataframe</code> already shows a download-to-CSV icon when you hover over it. However, you may still want a separate button if:</p>
 <ul>

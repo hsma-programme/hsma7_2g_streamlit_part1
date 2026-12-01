@@ -270,7 +270,7 @@
     "href": "slides/index.html#download-button",
     "title": "",
     "section": "Download button",
-    "text": "Download button\nUse st.download_button() to let users download objects. The object has to be converted to an accepted format - for a dataframe, this means using to_csv().\nst.download_button(\n    label=\"Download table as CSV\",\n    data=underlying.to_csv().encode(\"utf-8\"),\n)\n\n\nNote: st.dataframe already shows a download-to-CSV icon when you hover over it. However, you may still want a separate button if:\n\nIt makes the option obvious, as users may not find the hover icon.\nYou don’t display the data, just download it.\nYou want to control the filename and which columns are included."
+    "text": "Download button\nUse st.download_button() to let users download objects. The object has to be converted to an accepted format - for a dataframe, this means using to_csv().\non_click=\"ignore\" prevents the page from re-running when the button is clicked.\nst.download_button(\n    label=\"Download table as CSV\",\n    data=underlying.to_csv().encode(\"utf-8\"),\n    on_click=\"ignore\",\n)\n\nNote: st.dataframe already shows a download-to-CSV icon when you hover over it. However, you may still want a separate button if:\n\nIt makes the option obvious, as users may not find the hover icon.\nYou don’t display the data, just download it.\nYou want to control the filename and which columns are included."
   },
   {
     "objectID": "slides/index.html#improving-layout-st.container",
