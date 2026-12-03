@@ -7,6 +7,9 @@ metadata-files:
 filters:
   - whitphx/stlite
   - bergam0t/value-box
+  - bergam0t/focus-list
+  - bergam0t/code-typewriter
+
 ---
 
 ##
@@ -32,7 +35,7 @@ filters:
 
 Session 2G: Creating a DES interface with Streamlit - Part 1
 
-[Sammi Rosser - Presenter]{style="color: #7ac943;"}
+[Sammi Rosser - Presenter, session content editor]{style="color: #7ac943;"}
 
 [Amy Heather - Session content creator]{style="color: #7ac943;"}
 
@@ -140,21 +143,26 @@ Job done. Surely.
 
 ::: {.column width="50%"}
 
-"Can you rerun it with another three beds?"
+::: {.focus-list}
 
-"What if we have fewer staff on Tuesdays?"
+- "Can you rerun it with another three beds?"
+- "What if we have fewer staff on Tuesdays?"
+- "Can we change the arrival rate?"
+- "Can you try all three of those things together?"
 
-"Can we change the arrival rate?"
-
-"Can you try all three of those things together?"
-
-<br>
-
-Somewhere, a file called `final_report_v7_ACTUAL_FINAL.pdf` is being created.
+:::
 
 <br>
 
-But what if they could try it themselves?
+
+::: {.fragment}
+
+Somewhere, a file called `final_report_v7_ACTUAL_FINAL.pdf` is being created...
+
+:::
+
+<br>
+
 
 :::
 
@@ -171,25 +179,30 @@ But what if they could try it themselves?
 
 ##
 
-![](gif/you-get-a-website.gif){height=500px}
+But what if they could try it themselves?
 
+
+::: {.fragment}
+![](gif/you-get-a-website.gif){height=500px}
+:::
 
 
 
 ## Enter Streamlit
 
-Streamlit lets us build a data-focused web application in Python.
 
+Streamlit lets us build a data-focused web application **entirely** in Python.
+
+![](images/streamlit_logo.png)
+
+::: {.fragment}
 We can give our DES model an interface so people can:
 
 * Choose model inputs
 * Run scenarios
 * Explore charts and results
 
-![](images/streamlit_logo.png)
-
-
-
+:::
 
 ## Other web app tools
 
@@ -202,7 +215,9 @@ There are several other tools for creating interactive apps in Python.
 
 <br>
 
-We're using **Streamlit** because it runs top-to-bottom in a script-based approach, similar to the Python code we're already writing.
+We're using **Streamlit** because it runs <br> [**top-to-bottom**]{style="color:yellow"} in a script-based approach, similar to the Python code we're already writing.
+
+<br>
 
 It is widely used and in very active development.
 
@@ -315,7 +330,7 @@ TODO
 
 ## How to create and run a Streamlit app
 
-1. Install Streamlit.
+1. Install Streamlit [*(if it's not already in your environment - luckily for you, it is!)*]{style="color:lightgrey"}.
 
    ```bash
    pip install streamlit
@@ -323,9 +338,19 @@ TODO
 
 <div style="height: 10px;"></div>
 
+
+::: {.fragment}
+
 2. Create a Python script (e.g., `app.py`).
 
+:::
+
+
+
 <div style="height: 10px;"></div>
+
+
+::: {.fragment}
 
 3. Import Streamlit at the top of your script:
 
@@ -333,13 +358,24 @@ TODO
    import streamlit as st
    ```
 
+:::
+
+
 <div style="height: 10px;"></div>
+
+
+::: {.fragment}
 
 4. Run your app from the terminal:
 
    ```bash
    streamlit run app.py
    ```
+
+
+:::
+
+
 
 
 
@@ -360,7 +396,7 @@ Let's start with text: a title, a header and a subheader.
 
 :::
 
-::: {.column width="50%"}
+::: {.column width="50%" .fragment}
 
 App:
 
@@ -393,7 +429,7 @@ Dedicated commands for different text styles, or `st.write()` for general-purpos
 
 :::
 
-::: {.column width="50%"}
+::: {.column width="50%" .fragment}
 
 ![](images/st_text.png)
 
@@ -422,21 +458,21 @@ Set the prompt with `label`, the choices with `options`, and the starting positi
 
 ::: {.column width="50%"}
 
-```{.python}
+```{.python code-line-style="focus:3|focus:4|focus:5|focus:6" code-line-style-preset="emphasis"}
 {{< include code/fundamentals/radio.py >}}
 ```
 
 :::
 
-::: {.column width="50%"}
+::: {.column width="50%" .fragment}
 
-![](images/st_radio.png)
+<!-- ![](images/st_radio.png) -->
 
-<!--
+
 ```{stlite-python}
 {{< include code/fundamentals/radio.py >}}
 ```
--->
+
 
 :::
 
@@ -453,7 +489,7 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 :::: {.columns}
 
-::: {.column width="50%"}
+::: {.column width="50%" .fragment}
 
 ```{.python}
 {{< include code/fundamentals/pills.py >}}
@@ -463,13 +499,13 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 ::: {.column width="50%"}
 
-![](images/st_pills_seg.png)
+<!-- ![](images/st_pills_seg.png) -->
 
-<!--
+
 ```{stlite-python}
 {{< include code/fundamentals/pills.py >}}
 ```
--->
+
 
 :::
 
@@ -494,14 +530,14 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 :::
 
 ::: {.column width="50%"}
-
-![](images/st_slider_input.png)
-
 <!--
+![](images/st_slider_input.png) -->
+
+
 ```{stlite-python}
 {{< include code/fundamentals/numeric.py >}}
 ```
--->
+
 
 :::
 
@@ -512,21 +548,50 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 
 ## Accessing the chosen value
 
-Access the chosen value through a variable or `st.session_state`.
+Now, it's all well and good being able to select these things - but it's not much use if we can't access what the user has input into the slider!
+
+We've got two options:
+
+:::: {.value-box-row align="center" min-height="50px"}
+::: {.value-box .fragment}
+Access the chosen value through [**a variable**]{style="color:yellow"}
+:::
+
+::: {.value-box .fragment .fade-in-then-semi-out}
+Access the chosen value through `st.session_state`
+:::
+::::
+
+
 
 :::: {.columns}
 
-::: {.column width="60%"}
+::: {.column width="60%" .fragment}
 
 To assign the widget's return value to a variable:
 
-```{.python code-line-numbers="3,11"}
+::: {.code-typewriter}
+
+```{.python}
+import streamlit as st
+
+st.slider(
+    label="Pick a number",
+    min_value=0,
+    max_value=10,
+    value=2,
+    step=1,
+)
+```
+
+```{.python}
 {{< include code/fundamentals/assign.py >}}
 ```
+:::
 
 :::
 
-::: {.column width="40%"}
+::: {.column width="40%" .fragment}
 
 We can move the slider and see how `chosen_value` changes.
 
@@ -539,8 +604,6 @@ We can move the slider and see how `chosen_value` changes.
 ::::
 
 
-
-
 ## Accessing the chosen value
 
 :::: {.columns}
@@ -549,13 +612,29 @@ We can move the slider and see how `chosen_value` changes.
 
 Alternatively, give the widget a `key` to access its value through `st.session_state`:
 
-```{.python code-line-numbers="9,12"}
+:::{.code-typewriter}
+
+```{.python}
+import streamlit as st
+
+st.slider(
+    label="Pick a number",
+    min_value=0,
+    max_value=10,
+    value=2,
+    step=1,
+    )
+```
+
+```{.python}
 {{< include code/fundamentals/key.py >}}
 ```
 
 :::
 
-::: {.column width="40%"}
+:::
+
+::: {.column width="40%" .fragment}
 
 We can move the slider and see how `st.session_state.chosen_value` changes.
 
@@ -569,9 +648,11 @@ We can move the slider and see how `st.session_state.chosen_value` changes.
 
 <br>
 
+::: {.value-box fragment="fade-in" icon="fa-solid fa-lightbulb" icon-position="left" align="center" color="bg-green"}
 We recommend this approach as it provides a simple, consistent way to access widget values throughout your app (including from different pages of an app!)
 
-
+Every input will follow the pattern `st.session_state.the_key_you_chose`
+:::
 
 ## Session state
 
@@ -748,7 +829,7 @@ from model import Param, Trial
 
 ## Get inputs from the user
 
-**Which model parameters should users be able to change?**  
+**Which model parameters should users be able to change?**
 For this app, we'll include all everything in `Param`.
 
 
@@ -1343,7 +1424,7 @@ Create an `app.py` script and work through these steps:
 ::: {style="font-size: 80%"}
 
 > **Extensions**
-> 
+>
 > * Add `st.spinner()` to show when the simulation is running. If your simulation is too quick to show it, you can add `from time import time; time.sleep(1)`.
 > * This model is the same as the one from Module 2F Exercise 2. Use your animation code from that exercise to generate and display an animation within the app
 > * Instead of printing the mean / SD / 90th percentile / etc. with `st.write()`, try instead using `st.grid()` and `grid.metric()` to display the results as metric cards.
@@ -1597,7 +1678,7 @@ Using the app you created in Exercise 1:
 ::: {style="font-size: 80%"}
 
 > **Extensions**
-> 
+>
 > * Add help text to inputs, including their units and what changing them represents.
 > * Display a message explaining the results in plain English, using values from the simulation.
 > * Add a results download using `st.download_button` so users can save their simulation outputs.
