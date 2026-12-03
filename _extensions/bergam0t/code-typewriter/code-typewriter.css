@@ -1,0 +1,42 @@
+/* Only the first version is shown; the script animates it through the rest */
+.reveal .code-typewriter .ct-hidden {
+  display: none;
+}
+
+/* The step fragments only drive the animation and take up no space */
+.reveal .code-typewriter .ct-step {
+  display: none;
+}
+
+/* Dim the lines that haven't changed. Quarto's line-highlight plugin has the
+   same rule, so this matches code-line-numbers; repeated here in case that
+   plugin's stylesheet isn't loaded */
+.reveal .code-typewriter div.sourceCode pre code.has-line-highlights > span:not(.highlight-line) {
+  opacity: 0.4;
+}
+
+.reveal .code-typewriter div.sourceCode pre code > span {
+  transition: opacity 0.25s ease;
+}
+
+.reveal .code-typewriter .ct-caret {
+  display: inline-block;
+  width: 0;
+  height: 1.1em;
+  margin-right: -2px;
+  border-left: 2px solid currentColor;
+  vertical-align: text-bottom;
+  animation: ct-blink 1s steps(1) infinite;
+}
+
+@keyframes ct-blink {
+  50% {
+    border-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal .code-typewriter .ct-caret {
+    animation: none;
+  }
+}
