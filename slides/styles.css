@@ -33,3 +33,26 @@
   margin-top: 0;
   margin-bottom: 0.3em;
 }
+
+
+
+/* ---------------------------------------------------------------------- */
+/* Button that will appear at the top right of slides for launching things
+/* ---------------------------------------------------------------------- */
+
+/* Primarily intended for launching or focussing on an opened positron window for a quick demo */
+
+.reveal .slides a.launch-btn {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 6px 16px;
+  font-size: 0.6em;
+  border-radius: 8px;
+  background-color: #447099;   /* Positron blue */
+  color: white;
+  text-decoration: none;
+}
+.reveal .slides a.launch-btn:hover {
+  filter: brightness(1.15);
+}
