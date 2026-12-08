@@ -12,7 +12,7 @@ filters:
 
 ---
 
-##
+## {.slide data-menu-title="Welcome to HSMA"}
 
 <audio
   controls
@@ -69,10 +69,7 @@ Session 2G: Creating a DES interface with Streamlit - Part 1
 
 ::::
 
-
-
-
-## You've built a DES model!
+# You've built a DES model!
 
 ![](gif/beautiful.gif){height=400px}
 
@@ -97,11 +94,13 @@ Now it's time to share results of the model.
 You could send everyone your Python code.<br/>
 But they might not...
 
+:::{.focus-list}
 * Know Python.
-* Have it installed.
+* Have Python installed.
 * Have the right environment or packages.
 * Know which bits to run or which numbers to change.
 * Have time to figure all that out.
+:::
 
 :::
 
@@ -126,7 +125,7 @@ Job done. Surely.
 
 :::
 
-::: {.column width="50%"}
+::: {.column width="50%" .fragment}
 
 ![](gif/mission-accomplished.gif)
 
