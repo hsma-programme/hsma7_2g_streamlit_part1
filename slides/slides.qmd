@@ -9,7 +9,7 @@ filters:
   - bergam0t/value-box
   - bergam0t/focus-list
   - bergam0t/code-typewriter
-  - code-line-style
+  - EmilHvitfeldt/code-line-style
 
 ---
 
@@ -801,7 +801,7 @@ This lets us compare the cost of each staffing option alongside its effect on wa
 
 ## Updated model with nurse costs
 
-```{.python code-overflow="scroll" code-line-numbers="29,37,146-152"}
+```{.python code-overflow="scroll" code-line-numbers="31,39,148-154"}
 {{< include code/model.py >}}
 ```
 
@@ -812,13 +812,14 @@ This lets us compare the cost of each staffing option alongside its effect on wa
 
 We'll build a simple app in four steps:
 
+::: {.focus-list}
 1. Create the app **script**.
+1. Get **inputs** from the user.
+1. **Run** the model using those inputs.
+1. **Display** the results.
+:::
 
-2. Get **inputs** from the user.
 
-3. **Run** the model using those inputs.
-
-4. **Display** the results.
 
 
 
@@ -829,7 +830,7 @@ We'll build a simple app in four steps:
 
 ::: {.column width="50%"}
 
-Create `app.py` in the same folder as `model.py`.
+Create `app.py` **in the same folder as** `model.py`.
 
 It should contain these imports:
 
@@ -840,9 +841,13 @@ import streamlit as st
 from model import Param, Trial
 ```
 
+::: {.focus-list}
 * `plotly.express`: chart the results.
 * `streamlit`: build the interface.
-* `Param` and `Trial`: configure and run the model. Here, `model` refers to `model.py` in the same folder. The import makes `Param` and `Trial` available in our app.
+* `Param` and `Trial`: configure and run the model.
+  * Here, `model` refers to `model.py` in the same folder.
+  * The import makes `Param` and `Trial` available in our app.
+:::
 
 :::
 
@@ -858,7 +863,7 @@ from model import Param, Trial
 >
 > * Run and test the model independently of the app.
 > * Avoid redefining model classes each time Streamlit reruns.
-
+> * Separating files like this as they grow is good practice in general!
 :::
 
 :::
@@ -878,9 +883,11 @@ For this app, we'll include all everything in `Param`.
 
 ::: {.column width="50%"}
 
+::: {style='font-size: 85%;'}
 ```{.python}
 {{< include code/simple/param.py >}}
 ```
+:::
 
 :::
 
