@@ -417,7 +417,7 @@
     "href": "slides/index.html#deploying-on-community-cloud",
     "title": "",
     "section": "Deploying on Community Cloud",
-    "text": "Deploying on Community Cloud\n\n\n1. Add a requirements.txt file.\nList the packages your app needs, including any specific versions. Save it in the repository root or alongside the app’s Python file.\n\n\n\nExample requirements.txt:\nsimpy==4.1.2\nnumpy==2.5.3\npandas==3.0.6\nsim-tools==1.3.0\nstreamlit==1.67.0\n\n\n\n\nCommunity cloud also supports uv.lock, Pipfile, environment.yml and pyproject.toml. Just choose one to use. requirements.txt is the default choice.\nWe will set the Python version separately in Community Cloud’s settings later."
+    "text": "Deploying on Community Cloud\n\n\n1. Add a requirements.txt file.\nList the packages your app needs, including any specific versions. Save it in the repository root or alongside the app’s Python file.\n\n\n\nExample requirements.txt:\nsimpy==4.1.2\nnumpy==2.5.3\npandas==3.0.6\nsim-tools==1.3.0\ntqdm==4.70.1\nvidigi==2.0.0\nstreamlit==1.67.0\n\n\n\n\nCommunity cloud also supports uv.lock, Pipfile, environment.yml and pyproject.toml. Just choose one to use. requirements.txt is the default choice.\nWe will set the Python version separately in Community Cloud’s settings later."
   },
   {
     "objectID": "slides/index.html#deploying-on-community-cloud-1",
