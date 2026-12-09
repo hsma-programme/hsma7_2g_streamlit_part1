@@ -169,7 +169,7 @@ But what if they could try it themselves?
 
 
 
-##
+## {.slide data-menu-title="You get a website"}
 
 ![](gif/you-get-a-website.gif){height=500px}
 
@@ -510,7 +510,7 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 
 
 
-## Accessing the chosen value
+## Accessing the chosen value {.slide data-menu-title="Accessing the chosen value via a variable"}
 
 Access the chosen value through a variable or `st.session_state`.
 
@@ -541,7 +541,7 @@ We can move the slider and see how `chosen_value` changes.
 
 
 
-## Accessing the chosen value
+## Accessing the chosen value {.slide data-menu-title="Accessing the chosen value via session_state"}
 
 :::: {.columns}
 
@@ -621,7 +621,7 @@ We'll use the DES model from session 2C. As a reminder:
 
 
 
-## Before we build the app...
+## Before we build the app... {.slide data-menu-title="Before we build app... let's add hourly cost per nurse"}
 
 This app will help decision-makers explore staffing options, considering both patient waiting times and staffing costs.
 
@@ -651,7 +651,7 @@ class Param:
 
 
 
-## Before we build the app...
+## Before we build the app... {.slide data-menu-title="Before we build app... how to code cost per nurse"}
 
 Calculate the total staffing cost from the number of nurses, the simulation duration and the hourly rate.
 
@@ -1047,7 +1047,7 @@ Indent the code for the elements you want inside the container.
 
 
 
-## Improving layout: `st.container`
+## `st.container` settings
 
 We've used `border=True`, but `st.container()` has other settings
 you can explore to adjust your layout. For example:
@@ -1178,7 +1178,7 @@ The updated code is on the right - lets work through it...
 
 
 
-## Reset button
+## Reset button {.slide data-menu-title="Reset button step 1: reset widgets function"}
 
 :::: {.columns}
 
@@ -1207,7 +1207,7 @@ The new `reset_widgets()` function replaces the value of each input in the sessi
 
 
 
-## Reset button
+## Reset button {.slide data-menu-title="Reset button step 2: use DEFAULTS"}
 
 :::: {.columns}
 
@@ -1234,7 +1234,7 @@ Since we've add `DEFAULTS`, it makes sense to use this when creating each input 
 
 
 
-## Reset button
+## Reset button {.slide data-menu-title="Reset button step 3: add button"}
 
 :::: {.columns}
 
@@ -1299,7 +1299,7 @@ Callbacks are not unique to buttons. Most input widgets accept an `on_change` ar
 
 
 
-## Exercise 1
+## Exercise 1 {.slide data-menu-title="Exercise 1 (model)"}
 
 Now it's your turn to build a Streamlit app!
 
@@ -1312,7 +1312,7 @@ You shouldn't need to make any changes to this file.
 
 
 
-## Exercise 1
+## Exercise 1 {.slide data-menu-title="Exercise 1 (instructions)"}
 
 :::: {.columns}
 
@@ -1471,7 +1471,7 @@ In practice: best suited to lightweight demonstrations and dashboards, and not f
 
 
 
-## Deploying on Community Cloud
+## Deploying on Community Cloud {.slide data-menu-title="Deploying step 1: add requirements.txt"}
 
 ::: {.columns}
 
@@ -1512,7 +1512,7 @@ We will set the Python version separately in Community Cloud's settings later.
 
 
 
-## Deploying on Community Cloud
+## Deploying on Community Cloud {.slide data-menu-title="Deploying step 2: sign in with GitHub"}
 
 2. Sign in with GitHub at <https://streamlit.io/cloud>.
 
@@ -1521,7 +1521,7 @@ We will set the Python version separately in Community Cloud's settings later.
 
 
 
-## Deploying on Community Cloud
+## Deploying on Community Cloud {.slide data-menu-title="Deploying step 3: deploy app button"}
 
 3. In top right corner, click "Create app" then choose "Deploy a public app from GitHub".
 
@@ -1532,7 +1532,7 @@ We will set the Python version separately in Community Cloud's settings later.
 
 
 
-## Deploying on Community Cloud
+## Deploying on Community Cloud {.slide data-menu-title="Deploying step 4: enter details"}
 
 4. Enter details for the app you want to deploy and click "Deploy".
 
@@ -1542,7 +1542,7 @@ We will set the Python version separately in Community Cloud's settings later.
 
 
 
-## Deploying on Community Cloud
+## Deploying on Community Cloud {.slide data-menu-title="Deploying step 5: app now live"}
 
 Your new app will now be live! You can manage apps at <https://share.streamlit.io/> under "My apps". Click "⋮" next to app to view options (e.g., reboot, settings).
 
@@ -1552,7 +1552,7 @@ Your new app will now be live! You can manage apps at <https://share.streamlit.i
 
 
 
-## Deploying on Community Cloud
+## Deploying on Community Cloud {.slide data-menu-title="Deploying step 6: python version"}
 
 Under "Settings", you can choose the Python version.
 
