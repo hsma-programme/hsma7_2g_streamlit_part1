@@ -9,6 +9,7 @@ filters:
   - bergam0t/value-box
   - bergam0t/focus-list
   - bergam0t/code-typewriter
+  - code-line-style
 
 ---
 
