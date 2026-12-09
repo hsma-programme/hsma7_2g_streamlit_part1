@@ -491,7 +491,7 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 :::: {.columns}
 
-::: {.column width="50%" .fragment}
+::: {.column width="50%"}
 
 ```{.python}
 {{< include code/fundamentals/pills.py >}}
@@ -499,7 +499,7 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 :::
 
-::: {.column width="50%"}
+::: {.column width="50%" .fragment}
 
 <!-- ![](images/st_pills_seg.png) -->
 
@@ -531,7 +531,7 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 
 :::
 
-::: {.column width="50%"}
+::: {.column width="50%" .fragment}
 <!--
 ![](images/st_slider_input.png) -->
 
@@ -548,7 +548,7 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 
 
 
-## Accessing the chosen value
+## Accessing the chosen value - assignment
 
 Now, it's all well and good being able to select these things - but it's not much use if we can't access what the user has input into the slider!
 
@@ -606,7 +606,7 @@ We can move the slider and see how `chosen_value` changes.
 ::::
 
 
-## Accessing the chosen value
+## Accessing the chosen value - key
 
 :::: {.columns}
 
@@ -650,11 +650,6 @@ We can move the slider and see how `st.session_state.chosen_value` changes.
 
 <br>
 
-::: {.value-box fragment="fade-in" icon="fa-solid fa-lightbulb" icon-position="left" align="center" color="bg-green"}
-We recommend this approach as it provides a simple, consistent way to access widget values throughout your app (including from different pages of an app!)
-
-Every input will follow the pattern `st.session_state.the_key_you_chose`
-:::
 
 ## Session state
 
@@ -684,6 +679,50 @@ For our slider with a `key`:
 
 ::::
 
+
+## Summary - Assigning to a variable vs using a key
+
+:::: {.columns}
+::: {style='font-size: 75%;'}
+<br>
+:::
+
+
+::: {.column width='40%'}
+
+### Assigning to a variable
+
+
+
+```{.python code-line-style="focus:3,focus:11" code-line-style-preset="emphasis"}
+{{< include code/fundamentals/assign.py >}}
+```
+
+
+:::
+
+::: {.column width='60%'}
+
+### Using a key
+
+```{.python code-line-style="focus:9,focus:12" code-line-style-preset="emphasis"}
+{{< include code/fundamentals/key.py >}}
+```
+
+::: {style='font-size: 30%;'}
+<br>
+:::
+
+::: {.value-box fragment="fade-in" icon="fa-solid fa-lightbulb" icon-position="left" align="center" color="bg-green" width="90%"}
+We recommend this approach - a key - as it provides a simple, consistent way to access widget values throughout your app (including from different pages of an app!)
+
+**Every input** can then be accessed with the pattern `st.session_state.the_key_you_chose`
+:::
+
+
+:::
+
+::::
 
 
 
