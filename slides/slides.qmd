@@ -911,14 +911,31 @@ For this app, we'll include all everything in `Param`.
 
 ## Inputs: inter-arrival time
 
-We'll use our original default (`5`), then choose some suitable limits and a step size.
+::: {.fragment .code-step}
+We'll give it a nice user-facing label.
+:::
 
+::: {.fragment .code-step}
+We'll use our original default (`5`).
+:::
+
+::: {.fragment .code-step}
+Then we'll choose some suitable limits
+:::
+
+::: {.fragment .code-step}
+And a step size.
+:::
+
+::: {.fragment .code-step}
+And don't forget to give it a key so we can access the value the user sets!
+:::
 
 :::: {.columns}
 
 ::: {.column width="55%"}
 
-```{.python}
+```{.python code-line-style="|focus:2|focus:5|focus:3-4|focus:6|focus:7" code-line-style-preset="emphasis" code-line-style-follow=".code-step"}
 {{< include code/simple/input_iat.py >}}
 ```
 
@@ -944,6 +961,8 @@ import streamlit as st
 
 
 ## Inputs: Consultation time
+
+We can follow exactly the same pattern for our **average nurse consultation length** and **standard deviation**.
 
 :::: {.columns}
 
@@ -975,6 +994,8 @@ import streamlit as st
 
 
 ## Inputs: Number of nurses
+
+Let's use a different input type for the number of nurses.
 
 :::: {.columns}
 
