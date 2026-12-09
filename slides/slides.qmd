@@ -884,7 +884,7 @@ For this app, we'll include all everything in `Param`.
 ::: {.column width="50%"}
 
 ::: {style='font-size: 85%;'}
-```{.python}
+```{.python code-line-style="|focus:4,focus:12|focus:5-6,focus:13-14|focus:7,focus:15|focus:8,focus:16|focus:9,focus:17|focus:10,focus:18" code-line-style-preset="emphasis" code-line-style-follow=".focus-list .fragment"}
 {{< include code/simple/param.py >}}
 ```
 :::
@@ -893,12 +893,14 @@ For this app, we'll include all everything in `Param`.
 
 ::: {.column width="50%"}
 
+::: {.focus-list}
 * Mean time between arrivals
 * Mean and SD of consultation time
 * Number of nurses
 * Simulation duration
 * Number of replications
 * Hourly cost per nurse
+:::
 
 :::
 

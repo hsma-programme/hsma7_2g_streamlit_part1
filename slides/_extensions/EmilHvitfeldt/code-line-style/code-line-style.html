@@ -434,6 +434,32 @@
 
     applyStep(0);
 
+    // LOCAL ADDITION (not upstream; `quarto update` will overwrite it):
+    // `code-line-style-follow=".selector"` drives the steps from other
+    // fragments on the same slide instead of the block's own hidden fragments.
+    // Step N is shown when N of the matching fragments are visible.
+    const followSel = readAttr(preEl, "code-line-style-follow");
+    if (followSel && window.Reveal) {
+      const slide = preEl.closest("section");
+      if (slide) {
+        const sync = () => {
+          const n = Array.from(slide.querySelectorAll(followSel))
+            .filter((el) => el.classList.contains("visible")).length;
+          applyStep(Math.min(n, steps.length - 1));
+        };
+        const onFragment = (e) => {
+          if (e.fragment && slide.contains(e.fragment)) sync();
+        };
+        window.Reveal.on("fragmentshown", onFragment);
+        window.Reveal.on("fragmenthidden", onFragment);
+        window.Reveal.on("slidechanged", () => {
+          if (window.Reveal.getCurrentSlide() === slide) sync();
+        });
+        sync();
+        return;
+      }
+    }
+
     for (let i = 1; i < steps.length; i++) {
       const frag = document.createElement("span");
       frag.className = "fragment cs-step";
