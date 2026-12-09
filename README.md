@@ -1,12 +1,20 @@
 # HSMA-7 Module 2G: Creating a DES interface with Streamlit - Part 1
 
+## Information for students
+
 **You can view the slides and apps for this module at: https://hsma-programme.github.io/hsma7_2g_streamlit_part1**
+
+If you are having trouble completing the exercises locally, you can work on them via GitHub codespaces. When you open codespaces, it should have installed Python 3.14 and the packages required for the HSMA `des` environment.
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&repo=1445863043&skip_quickstart=true&ref=main)
 
 ![](slides/template/banner_hq.png)
 
 <br>
 
-## About this repository
+## Information for maintainers
+
+### About this repository
 
 Simple examples (e.g., individual widgets) are shared as screenshots, or run directly within the slides using stlite if it is anticipated the teacher will interact with the app. This is to avoid the memory use of running multiple Pyodide sessions within the slides.
 
@@ -29,7 +37,7 @@ GitHub Pages hosts the landing page, slides and stlite apps from this repository
 
 <br>
 
-## Viewing the slides locally and apps locally via stlite
+### Viewing the slides locally and apps locally via stlite
 
 The slides environment is defined in `slides/environment.yml`. It is similar to the HSMA `des` environment, but with a few extra dependencies required for rendering the slides. A `requirements.txt` is also provided for use by GitHub actions.
 
@@ -47,7 +55,7 @@ quarto preview
 
 <br>
 
-## Running the apps locally with streamlit
+### Running the apps locally with streamlit
 
 Activate the HSMA `des` GitHub environment. The environment file required is available in <https://github.com/hsma-chief-elf/H7_Phase_1_Artefacts>: `DES_2/environment/environment.yml`.
 
@@ -71,6 +79,6 @@ streamlit run app/multipage/app.py
 
 <br>
 
-## Solutions
+### Solutions
 
 Solutions for the exercises are on Dropbox (`Planet_HSMA/HSMA_7/solutions/2G_streamlit_solutions`). After the session, these should be uploaded to this GitHub repository.
