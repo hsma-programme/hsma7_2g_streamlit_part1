@@ -1,0 +1,4 @@
+{
+  "image": "mcr.microsoft.com/devcontainers/python:3.14",
+  "postCreateCommand": "pip install -r app/singlepage/requirements.txt"
+}
