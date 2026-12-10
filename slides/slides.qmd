@@ -754,7 +754,27 @@ This app will help decision-makers explore staffing options, considering both pa
 
 Let’s add an hourly cost per nurse.
 
-```{.python code-line-numbers="10,18"}
+:::{.code-typewriter}
+```{.python}
+class Param:
+    def __init__(
+        self,
+        mean_patient_inter=5,
+        mean_nurse_consult_time=6,
+        sd_nurse_consult_time=1,
+        num_nurses=1,
+        sim_duration=120,
+        num_replications=5,
+    ):
+        self.mean_patient_inter = mean_patient_inter
+        self.mean_nurse_consult_time = mean_nurse_consult_time
+        self.sd_nurse_consult_time = sd_nurse_consult_time
+        self.num_nurses = num_nurses
+        self.sim_duration = sim_duration
+        self.num_replications = num_replications
+```
+
+```{.python}
 class Param:
     def __init__(
         self,
@@ -774,6 +794,9 @@ class Param:
         self.num_replications = num_replications
         self.nurse_cost_per_hour = nurse_cost_per_hour
 ```
+
+
+:::
 
 
 
@@ -807,6 +830,10 @@ This lets us compare the cost of each staffing option alongside its effect on wa
 ## Updated model with nurse costs
 
 ```{.python code-overflow="scroll" code-line-numbers="31,39,148-154"}
+
+```
+
+```{.python code-line-style="dim:1-30,focus:31,dim:32-38,focus:39,dim:40-147,focus:148-154,dim:155-189" code-line-style-preset="emphasis"}
 {{< include code/model.py >}}
 ```
 
@@ -916,6 +943,11 @@ For this app, we'll include all everything in `Param`.
 
 ## Inputs: inter-arrival time
 
+
+:::: {.columns}
+
+::: {.column width="45%"}
+
 ::: {.fragment .code-step}
 We'll give it a nice user-facing label.
 :::
@@ -932,11 +964,8 @@ Then we'll choose some suitable limits
 And a step size.
 :::
 
-::: {.fragment .code-step}
-And don't forget to give it a key so we can access the value the user sets!
-:::
 
-:::: {.columns}
+:::
 
 ::: {.column width="55%"}
 
@@ -944,25 +973,25 @@ And don't forget to give it a key so we can access the value the user sets!
 {{< include code/simple/input_iat.py >}}
 ```
 
-:::
-
-::: {.column width="45%"}
-
-![](images/inputs_arrivals.png)
-
-<!--
-```{stlite-python}
-import streamlit as st
-
-{{< include code/simple/input_iat.py >}}
-```
--->
 
 :::
 
 ::::
 
+::: {.fragment .code-step}
+And don't forget to give it a key so we can access the value the user sets!
+We'll write `st.session_state.mean_patient_inter` to access the value.
+:::
 
+<br>
+
+<!-- ![](images/inputs_arrivals.png) -->
+
+```{stlite-python}
+import streamlit as st
+
+{{< include code/simple/input_iat.py >}}
+```
 
 
 ## Inputs: Consultation time
@@ -971,7 +1000,7 @@ We can follow exactly the same pattern for our **average nurse consultation leng
 
 :::: {.columns}
 
-::: {.column width="55%"}
+::: {.column width="60%"}
 
 ```{.python}
 {{< include code/simple/input_consultation.py >}}
@@ -979,17 +1008,17 @@ We can follow exactly the same pattern for our **average nurse consultation leng
 
 :::
 
-::: {.column width="45%"}
+::: {.column width="40%"}
 
-![](images/inputs_consultation.png)
+<!-- ![](images/inputs_consultation.png) -->
 
-<!--
+
 ```{stlite-python}
 import streamlit as st
 
 {{< include code/simple/input_consultation.py >}}
 ```
--->
+
 
 :::
 
@@ -1014,21 +1043,21 @@ Let's use a different input type for the number of nurses.
 
 ::: {.column width="45%"}
 
-![](images/inputs_nurses.png)
+<!-- ![](images/inputs_nurses.png) -->
 
-<!--
+
 ```{stlite-python}
 import streamlit as st
 
 {{< include code/simple/input_nurses.py >}}
 ```
--->
+
 
 :::
 
 ::::
 
-
+[Remember - `range()` doesn't include the top number!]{style="color:grey"}
 
 
 ## Inputs: Hourly cost
@@ -1037,19 +1066,18 @@ All widgets have a `help` parameter.
 
 We can use it here to explain what the hourly cost should include.
 
+::: {style='font-size: 50%;'}
 <br>
-
-:::: {.columns}
-
-::: {.column width="55%"}
+:::
 
 ```{.python}
 {{< include code/simple/input_cost.py >}}
 ```
 
+::: {style='font-size: 50%;'}
+<br>
 :::
 
-::: {.column width="45%"}
 
 ```{stlite-python}
 import streamlit as st
@@ -1057,15 +1085,14 @@ import streamlit as st
 {{< include code/simple/input_cost.py >}}
 ```
 
-:::
-
-::::
-
-
-
+[The funny Â symbol is just a quirk of how we display streamlit apps in slides - it won't happen in your apps]{style="color:grey;font-size:75%;"}
 
 ## Inputs: Simulation
 
+Finally, we'll add a few more sliders for controlling how the trial runs.
+
+Note that because we passed integers for the min, max and default value, our default step is 1 (rather than 0.1 or 0.01).
+
 :::: {.columns}
 
 ::: {.column width="55%"}
@@ -1078,15 +1105,15 @@ import streamlit as st
 
 ::: {.column width="45%"}
 
-![](images/inputs_simulation.png)
+<!-- ![](images/inputs_simulation.png) -->
 
-<!--
+
 ```{stlite-python}
 import streamlit as st
 
 {{< include code/simple/input_sim.py >}}
 ```
--->
+
 
 :::
 
@@ -1099,9 +1126,45 @@ import streamlit as st
 
 Now we want to run the model in our app, using the selected values instead of relying on the model's defaults.
 
+:::{.code-typewriter}
+```{.python}
+params = Param()
+
+trial = Trial(param=params)
+trial.run_trial()
+trial.calculate_trial_results()
+```
+This would just run the model with the defaults from the params class.
+
+```{.python}
+params = Param(
+  mean_patient_inter=st.session_state.mean_patient_inter,
+)
+
+trial = Trial(param=params)
+trial.run_trial()
+trial.calculate_trial_results()
+```
+So we instead override that default with our slider value.
+
+```{.python}
+params = Param(
+  mean_patient_inter=st.session_state.mean_patient_inter,
+  mean_nurse_consult_time=st.session_state.mean_nurse_consult_time,
+)
+
+trial = Trial(param=params)
+trial.run_trial()
+trial.calculate_trial_results()
+```
+And we repeat that for the next value...
+
 ```{.python}
 {{< include code/simple/run.py >}}
 ```
+And every value, **regardless of whether it comes from a slider, a pill select, or a number input**.
+:::
+
 
 
 
