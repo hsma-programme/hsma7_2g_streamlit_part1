@@ -51,3 +51,8 @@
 .reveal .focus-list:not(.dim-parents) li:has(li .fragment.current-fragment) > .fragment.visible {
   color: inherit !important;
 }
+
+/* With fragment-toggle's "show all steps", every item is shown in full */
+.reveal.fragments-off .focus-list .fragment.visible {
+  color: inherit !important;
+}

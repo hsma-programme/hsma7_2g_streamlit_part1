@@ -7,6 +7,9 @@
 //     <div class="ct-version">            ...highlighted v1 (the live block)
 //     <div class="ct-version ct-hidden">  ...highlighted v2, v3, ...
 //     <div class="fragment ct-step" data-ct-step="1"></div>  (one per step)
+//     <div class="ct-captions">           only if there are captions
+//       <div class="ct-caption" data-ct-version="0">  (one per version)
+//     </div>
 //   </div>
 //
 // Each version's <code> holds one <span id="cbN-M"> per line, which is what
@@ -105,6 +108,46 @@
     return (p + s - Math.min(p, lead)) / shorter >= 0.6;
   }
 
+  function indentOf(text) {
+    return text.length - text.trimStart().length;
+  }
+
+  // The [start, end) characters of a line in the target version that count as
+  // typed, for the typed-code style. "chars" is only what was typed; "line"
+  // is the whole line. Indentation is never included
+  function typedRange(edit, from, to, scope) {
+    const b = to[edit.b].text;
+    if (scope === "line" || edit.type === "ins") return [indentOf(b), b.length];
+    const a = from[edit.a].text;
+    const p = commonPrefix(a, b);
+    const s = commonSuffix(a, b, p);
+    return [Math.max(p, Math.min(indentOf(b), b.length - s)), b.length - s];
+  }
+
+  // Wrap characters [start, end) of a highlighted line. Each text node is
+  // wrapped on its own, so the wrapper is always innermost: inside Pandoc's
+  // token spans, where its colour wins over the token's
+  function markRange(span, start, end, makeWrapper) {
+    if (end <= start) return;
+    const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+
+    let offset = 0;
+    for (let node of nodes) {
+      const length = node.data.length;
+      const from = Math.max(start - offset, 0);
+      const to = Math.min(end - offset, length);
+      offset += length;
+      if (to <= from) continue;
+      if (to < length) node.splitText(to);
+      if (from > 0) node = node.splitText(from);
+      const wrapper = makeWrapper();
+      node.parentNode.insertBefore(wrapper, node);
+      wrapper.appendChild(node);
+    }
+  }
+
   // Turn the diff into the edits to make, top to bottom. Each edit names the
   // target line it produces (if any), so the changed lines can be emphasised
   function planEdits(from, to) {
@@ -157,6 +200,12 @@
       this.emphasis = container.dataset.ctEmphasis !== "false";
       this.speed = Number(container.dataset.ctSpeed) || 35;
       this.pause = Number(container.dataset.ctPause) || 0;
+      this.typedStyle = container.dataset.ctTypedStyle || "";
+      this.typedScope = container.dataset.ctTypedScope === "line" ? "line" : "chars";
+      // "step", "typing", or milliseconds until the style fades
+      const lasts = container.dataset.ctTypedLasts;
+      const ms = Number(lasts);
+      this.typedLasts = lasts === "typing" ? "typing" : lasts && Number.isFinite(ms) ? ms : "step";
 
       const versionEls = Array.from(container.querySelectorAll(".ct-version"));
       this.versions = versionEls.map((v) =>
@@ -172,22 +221,50 @@
       this.steps = Array.from(container.querySelectorAll(".ct-step"));
       this.edits = [];
       this.changed = [new Set()];
+      this.typed = [new Map()];
       for (let i = 1; i < this.versions.length; i++) {
-        const edits = planEdits(this.versions[i - 1], this.versions[i]);
+        const from = this.versions[i - 1];
+        const to = this.versions[i];
+        const edits = planEdits(from, to);
+        const made = edits.filter((e) => e.type === "mod" || e.type === "ins");
         this.edits.push(edits);
-        this.changed.push(
-          new Set(edits.filter((e) => e.type === "mod" || e.type === "ins").map((e) => e.b))
+        this.changed.push(new Set(made.map((e) => e.b)));
+        this.typed.push(
+          new Map(made.map((e) => [e.b, typedRange(e, from, to, this.typedScope)]))
         );
+      }
+
+      this.captionBox = container.querySelector(":scope > .ct-captions");
+      this.captions = [];
+      if (this.captionBox) {
+        this.captionBox.setAttribute("aria-live", "polite");
+        this.captionBox.querySelectorAll(":scope > .ct-caption").forEach((c) => {
+          this.captions[Number(c.dataset.ctVersion)] = c;
+        });
       }
 
       this.slide = container.closest("section");
       this.current = 0;
       this.token = 0;
+      this.fadeToken = 0;
       this.measured = false;
     }
 
     get last() {
       return this.versions.length - 1;
+    }
+
+    // ---- Captions
+
+    showCaption(version) {
+      this.captions.forEach((c, v) => c.classList.toggle("ct-current", v === version));
+    }
+
+    // Complete (steps switched off, or printing) lists every caption. It isn't
+    // part of render(): stepping to the last version still shows only its own
+    setComplete(on) {
+      this.el.classList.toggle("ct-complete", on);
+      if (this.captionBox) this.captionBox.setAttribute("aria-live", on ? "off" : "polite");
     }
 
     // ---- Rendering a whole version instantly
@@ -205,10 +282,41 @@
       return span;
     }
 
-    render(version, withEmphasis = true) {
+    // A wrapper for typed code, carrying the typed-code style
+    makeTyped() {
+      const span = document.createElement("span");
+      span.className = "ct-mark ct-typed";
+      if (this.typedStyle) span.style.cssText = this.typedStyle;
+      return span;
+    }
+
+    // Style the typed part of a finished line, unless the style only lasts
+    // while typing
+    markLine(span, range) {
+      if (!range || this.typedLasts === "typing") return;
+      markRange(span, range[0], range[1], () => this.makeTyped());
+    }
+
+    // With typed-lasts set to a time, fade the style out after it. Any later
+    // render stops a pending fade
+    scheduleFade() {
+      if (typeof this.typedLasts !== "number") return;
+      const token = this.fadeToken;
+      setTimeout(() => {
+        if (token !== this.fadeToken) return;
+        this.code.querySelectorAll(".ct-typed").forEach((mark) => {
+          mark.classList.remove("ct-typed");
+          mark.style.cssText = "";
+        });
+      }, this.typedLasts);
+    }
+
+    // `marked` shows what the version changed (emphasis and the typed-code
+    // style); `fade` lets the style fade, if it's set to
+    render(version, marked = true, fade = true) {
       const lines = this.versions[version];
       const changed = this.changed[version];
-      const emphasise = this.emphasis && withEmphasis && changed.size > 0;
+      const emphasise = this.emphasis && marked && changed.size > 0;
 
       const parts = lines.map((line, i) => {
         const n = i + 1;
@@ -223,18 +331,38 @@
       this.code.classList.toggle("has-line-highlights", emphasise);
       this.el.classList.remove("ct-busy");
       this.current = version;
+      this.showCaption(version);
+
+      this.fadeToken++;
+      if (marked) {
+        const spans = lineSpans(this.code);
+        this.typed[version].forEach((range, i) => this.markLine(spans[i], range));
+        if (fade) this.scheduleFade();
+      }
     }
 
-    // Reserve the height of the tallest version, so the slide doesn't jump
+    // Reserve the height of the tallest version and caption, so the slide doesn't jump
     // about as lines come and go. Only possible once the slide is laid out
     measure() {
       if (this.measured || this.el.classList.contains("ct-busy")) return;
       if (!this.code.offsetHeight) return;
       const current = this.current;
       let tallest = 0;
+      let tallestCaption = 0;
+      // Captions are measured one at a time, as they show when stepping
+      const complete = this.el.classList.contains("ct-complete");
+      this.el.classList.remove("ct-complete");
+      // Marked, in case the typed-code style changes the size of the text
       for (let v = 0; v < this.versions.length; v++) {
-        this.render(v, false);
+        this.render(v, true, false);
         tallest = Math.max(tallest, this.code.offsetHeight);
+        if (this.captionBox) {
+          tallestCaption = Math.max(tallestCaption, this.captionBox.offsetHeight);
+        }
+      }
+      this.el.classList.toggle("ct-complete", complete);
+      if (this.captionBox) {
+        this.captionBox.style.setProperty("--ct-caption-height", tallestCaption + "px");
       }
       this.code.style.boxSizing = "border-box";
       this.code.style.minHeight = tallest + "px";
@@ -278,35 +406,56 @@
       }
     }
 
-    // Put a line into editing mode: plain text either side of a caret
-    edit(span, before, after) {
+    // Put a line into editing mode: plain text either side of a caret. Typing
+    // goes into `typed`, a styled wrapper just before the caret. With `lead`
+    // (typed-scope "line"), the wrapper takes in the whole line from that
+    // many characters on, so all of it is styled while it's edited
+    edit(span, before, after, { typed = true, lead = -1 } = {}) {
       const anchor = span.querySelector(":scope > a:first-child");
       span.textContent = "";
       if (anchor) span.appendChild(anchor);
-      const head = document.createTextNode(before);
       const caret = document.createElement("span");
       caret.className = "ct-caret";
       const tail = document.createTextNode(after);
-      span.append(head, caret, tail);
+      const typedText = document.createTextNode("");
+      const wrapper = this.makeTyped();
+      wrapper.appendChild(typedText);
+      let head;
+
+      if (!typed) {
+        head = document.createTextNode(before);
+        span.append(head, caret, tail);
+      } else if (lead >= 0) {
+        head = document.createTextNode(before.slice(lead));
+        wrapper.prepend(head);
+        wrapper.append(caret, tail);
+        span.append(document.createTextNode(before.slice(0, lead)), wrapper);
+      } else {
+        head = document.createTextNode(before);
+        span.append(head, wrapper, caret, tail);
+      }
+
       if (this.emphasis) span.classList.add("highlight-line");
       this.reveal(span);
-      return head;
+      return { head, typed: typedText };
     }
 
-    finish(span, line, emphasise) {
+    finish(span, line, range) {
       const anchor = span.querySelector(":scope > a:first-child");
       span.innerHTML = line.html;
       if (anchor) span.prepend(anchor);
-      span.classList.toggle("highlight-line", this.emphasis && emphasise);
+      span.classList.toggle("highlight-line", this.emphasis);
+      this.markLine(span, range);
     }
 
-    async type(head, text, token) {
-      // Indentation appears at once; only the code itself is typed
-      const indent = head.data.length === 0 ? text.length - text.trimStart().length : 0;
+    // Type `text` into `typed`. If the line is empty up to here, its
+    // indentation appears at once, in `head`: only the code itself is typed
+    async type(head, typed, text, token) {
+      const indent = head.data.length === 0 && typed.data.length === 0 ? indentOf(text) : 0;
       if (indent) head.data += text.slice(0, indent);
       for (const ch of text.slice(indent)) {
         await this.sleep(this.charDelay(), token);
-        head.data += ch;
+        typed.data += ch;
       }
     }
 
@@ -324,13 +473,18 @@
     async animate(from, to) {
       this.cancel();
       const token = this.token;
+      this.setComplete(false);
       this.render(from, false);
+      // The caption changes as typing starts, not once it's finished
+      this.showCaption(to);
       this.el.classList.add("ct-busy");
       this.busyTarget = to;
 
       const source = this.versions[from];
       const target = this.versions[to];
       const lineGap = this.speed * 4;
+      const ranges = this.typed[to];
+      const lineScope = this.typedScope === "line";
       let lines = lineSpans(this.code);
       let pos = 0;
 
@@ -351,11 +505,12 @@
             const b = target[e.b].text;
             const p = commonPrefix(a, b);
             const s = commonSuffix(a, b, p);
-            const head = this.edit(span, a.slice(0, a.length - s), a.slice(a.length - s));
+            const lead = lineScope ? Math.min(indentOf(a), p) : -1;
+            const { head, typed } = this.edit(span, a.slice(0, a.length - s), a.slice(a.length - s), { lead });
             await this.backspace(head, a.length - s - p, token);
-            await this.type(head, b.slice(p, b.length - s), token);
+            await this.type(head, typed, b.slice(p, b.length - s), token);
             await this.sleep(lineGap, token);
-            this.finish(span, target[e.b], true);
+            this.finish(span, target[e.b], ranges.get(e.b));
             pos++;
           } else if (e.type === "ins") {
             const span = this.makeLine();
@@ -367,15 +522,19 @@
               this.code.appendChild(span);
             }
             lines.splice(pos, 0, span);
-            const head = this.edit(span, "", "");
-            await this.type(head, target[e.b].text, token);
+            // Indentation appears at once; only the code itself is typed
+            const text = target[e.b].text;
+            const indent = indentOf(text);
+            const lead = lineScope ? indent : -1;
+            const { head, typed } = this.edit(span, text.slice(0, indent), "", { lead });
+            await this.type(head, typed, text.slice(indent), token);
             await this.sleep(lineGap, token);
-            this.finish(span, target[e.b], true);
+            this.finish(span, target[e.b], ranges.get(e.b));
             pos++;
           } else if (e.type === "del") {
             const span = lines[pos];
             const text = source[e.a].text;
-            const head = this.edit(span, text, "");
+            const { head } = this.edit(span, text, "", { typed: false });
             await this.backspace(head, text.length, token);
             await this.sleep(lineGap, token);
             const sep = span.nextSibling || span.previousSibling;
@@ -399,10 +558,12 @@
       return this.steps.filter((s) => s.classList.contains("visible")).length;
     }
 
-    // Show the state the fragments imply, without animating
-    sync() {
+    // Show the state the fragments imply, without animating. With `final`
+    // (steps switched off by fragment-toggle), show the last version instead
+    sync(final = false) {
       this.cancel();
-      this.render(this.autoplay ? 0 : this.visibleSteps());
+      this.setComplete(final);
+      this.render(final ? this.last : this.autoplay ? 0 : this.visibleSteps());
     }
 
     onStepChange() {
@@ -419,6 +580,7 @@
     async play() {
       this.cancel();
       const token = this.token;
+      this.setComplete(false);
       this.render(0);
       try {
         await this.sleep(Math.min(this.pause, 800), token);
@@ -452,24 +614,35 @@
       /print-pdf|view=print/i.test(window.location.search);
 
     if (printing) {
-      instances.forEach((t) => t.render(t.last));
+      // Keep the typed-code style for printing, rather than fade it
+      instances.forEach((t) => {
+        t.setComplete(true);
+        t.render(t.last, true, false);
+      });
       return;
     }
+
+    // Steps switched off (by fragment-toggle, or `?fragments=false`): every
+    // fragment is visible and none of their events fire, so show each block's
+    // final version and don't animate. Checked live, since it can change
+    const stepsOff = () => deck.getConfig().fragments === false;
+
+    const onSlideOf = (t, slide) => t.slide === slide || (t.slide && t.slide.contains(slide));
 
     const byStep = new Map();
     instances.forEach((t) => {
       t.steps.forEach((s) => byStep.set(s, t));
-      t.sync();
+      t.sync(stepsOff());
     });
 
     const onSlide = (slide) => {
       instances.forEach((t) => {
-        if (t.slide === slide || (t.slide && t.slide.contains(slide))) {
+        if (onSlideOf(t, slide)) {
           t.measure();
-          if (t.autoplay) t.play();
-          else t.sync();
+          if (t.autoplay && !stepsOff()) t.play();
+          else t.sync(stepsOff());
         } else if (t.el.classList.contains("ct-busy") || t.autoplay) {
-          t.sync();
+          t.sync(stepsOff());
         }
       });
     };
@@ -478,6 +651,8 @@
     onSlide(deck.getCurrentSlide());
 
     const onFragments = (event) => {
+      // None should arrive while steps are off, but don't act on any that do
+      if (stepsOff()) return;
       const touched = new Set();
       (event.fragments || [event.fragment]).forEach((f) => {
         const t = byStep.get(f);
@@ -489,6 +664,20 @@
     deck.on("fragmentshown", onFragments);
     deck.on("fragmenthidden", onFragments);
 
+    // fragment-toggle switched steps off or on. Off: every block jumps to its
+    // final version, stopping any animation. On: fragment-toggle keeps the
+    // current slide complete (its `fragmentshown` has already arrived), so
+    // autoplay blocks there stay final rather than replay; everything else
+    // follows its fragments again, and autoplay blocks play on the next visit
+    deck.on("fragmentstoggled", (event) => {
+      const current = deck.getCurrentSlide();
+      instances.forEach((t) => {
+        if (!event.enabled) t.sync(true);
+        else if (t.autoplay && onSlideOf(t, current)) return;
+        else t.sync();
+      });
+    });
+
     // Fonts or layout settling can change the line height
     deck.on("resize", () => {
       const slide = deck.getCurrentSlide();
@@ -496,6 +685,7 @@
         if (t.el.classList.contains("ct-busy")) return;
         t.measured = false;
         t.code.style.minHeight = "";
+        if (t.captionBox) t.captionBox.style.removeProperty("--ct-caption-height");
         if (t.slide === slide) t.measure();
       });
     });

@@ -67,7 +67,7 @@ local function focus_list(el)
 
   quarto.doc.add_html_dependency({
     name = "focus-list-styles",
-    version = "1.1.0",
+    version = "1.2.0",
     stylesheets = {"focus-list.css"}
   })
 

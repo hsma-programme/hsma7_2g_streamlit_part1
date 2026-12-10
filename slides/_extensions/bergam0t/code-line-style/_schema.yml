@@ -20,9 +20,21 @@ attributes:
     description: |
       How to render multi-step specs in static (non-RevealJS) output.
       `last` (default) shows only the final step; `merged` overlays every step.
+      In RevealJS it also applies while steps (fragments) are switched off,
+      e.g. by fragment-toggle; there an unset value means `merged`, or `last`
+      if the block uses presence styles (enter / exit).
     target: code-block
     values: [last, merged]
     example: 'code-line-style-static="merged"'
+  - name: code-line-style-follow
+    description: |
+      CSS selector for other fragments on the same revealjs slide that should
+      drive the steps. Step N is shown when N of the matching fragments are
+      visible, so the code stays in sync with e.g. bullets in another column.
+      The block adds no fragments of its own. Start the spec with an empty
+      step (`|focus:3|...`) so nothing is styled before the first fragment.
+    target: code-block
+    example: 'code-line-style-follow="li.fragment"'
 
 options:
   - name: code-line-style
@@ -43,6 +55,11 @@ options:
             Inline style definitions keyed by name. Each value is an object
             of primitives (`bg`, `fg`, `gutter`, `opacity`, `weight`,
             `marker`, `duration`, `easing`).
+        follow:
+          type: string
+          description: |
+            CSS selector for other fragments on the slide that drive the
+            steps. Same as the `code-line-style-follow` attribute.
         transition:
           type: object
           properties:

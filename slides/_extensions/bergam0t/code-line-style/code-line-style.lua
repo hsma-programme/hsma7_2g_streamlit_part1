@@ -8,7 +8,7 @@ function Meta(meta)
   quarto.doc.include_file("after-body", "code-line-style.html")
   quarto.doc.add_html_dependency({
     name = "code-line-style",
-    version = "0.1.0",
+    version = "0.2.0",
     stylesheets = { "code-line-style.css" }
   })
   return meta

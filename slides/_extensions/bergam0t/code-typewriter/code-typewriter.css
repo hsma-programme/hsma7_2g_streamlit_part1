@@ -35,8 +35,76 @@
   }
 }
 
+/* Typed code. Its style is set inline from the typed-* options; this lets it
+   fade when typed-lasts is a time */
+.reveal .code-typewriter .ct-mark {
+  transition: color 0.6s ease, background-color 0.6s ease;
+}
+
+/* Captions: only the current version's while stepping, in a space as tall as
+   the tallest, which the script measures */
+.reveal .code-typewriter .ct-captions {
+  margin-top: 0.5em;
+  font-size: 0.8em;
+}
+
+.reveal .code-typewriter:not(.ct-complete) .ct-captions {
+  min-height: var(--ct-caption-height, 0);
+}
+
+.reveal .code-typewriter .ct-caption {
+  display: none;
+}
+
+.reveal .code-typewriter .ct-caption.ct-current {
+  display: flow-root;
+  animation: ct-caption-in 0.3s ease;
+}
+
+.reveal .code-typewriter .ct-caption > p:first-child {
+  margin-top: 0;
+}
+
+.reveal .code-typewriter .ct-caption > p:last-child {
+  margin-bottom: 0;
+}
+
+@keyframes ct-caption-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Steps off and print: every caption, as a numbered list */
+.reveal .code-typewriter.ct-complete .ct-captions {
+  padding-left: 1.5em;
+}
+
+.reveal .code-typewriter.ct-complete .ct-caption:not(.ct-empty) {
+  display: list-item;
+  list-style: decimal outside;
+  animation: none;
+}
+
+/* A lone caption isn't numbered */
+.reveal .code-typewriter.ct-complete .ct-captions.ct-single {
+  padding-left: 0;
+}
+
+.reveal .code-typewriter.ct-complete .ct-single .ct-caption:not(.ct-empty) {
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal .code-typewriter .ct-caret {
+    animation: none;
+  }
+
+  .reveal .code-typewriter .ct-mark {
+    transition: none;
+  }
+
+  .reveal .code-typewriter .ct-caption.ct-current {
     animation: none;
   }
 }

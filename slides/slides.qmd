@@ -5,11 +5,16 @@ format:
 metadata-files:
   - template/slides.yml
 filters:
-  - whitphx/stlite
+  - bergam0t/stlite
   - bergam0t/value-box
   - bergam0t/focus-list
   - bergam0t/code-typewriter
-  - EmilHvitfeldt/code-line-style
+  - bergam0t/code-line-style
+  - bergam0t/fragment-toggle
+stlite:
+  lazy: true          # false: load every app as soon as the page loads (the upstream behaviour)
+  preload-ahead: 3    # start an app this many slides before its own slide
+  keep-behind: 0
 
 ---
 

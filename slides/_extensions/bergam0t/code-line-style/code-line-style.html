@@ -150,9 +150,9 @@
     return { entries: parseStep(payload), transition: null };
   }
 
-  // parseSpec → { steps, inlineStyles, presets, transition }
+  // parseSpec → { steps, inlineStyles, presets, transition, follow }
   function parseSpec(spec) {
-    const empty = { steps: [], inlineStyles: {}, presets: null, transition: null };
+    const empty = { steps: [], inlineStyles: {}, presets: null, transition: null, follow: null };
     if (!spec) return empty;
     const trimmed = spec.trim();
     if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
@@ -167,12 +167,13 @@
           : Array.isArray(presetRaw) ? presetRaw
           : [presetRaw];
         const transition = parsed.transition || null;
+        const follow = parsed.follow != null ? String(parsed.follow) : null;
         const stepsRaw = parsed.steps || parsed.items;
         if (Array.isArray(stepsRaw)) {
-          return { steps: stepsRaw.map(parseYamlStep), inlineStyles, presets, transition };
+          return { steps: stepsRaw.map(parseYamlStep), inlineStyles, presets, transition, follow };
         }
-        const { styles, preset, transition: _t, ...rest } = parsed;
-        return { steps: [parseYamlStep(rest)], inlineStyles, presets, transition };
+        const { styles, preset, transition: _t, follow: _f, ...rest } = parsed;
+        return { steps: [parseYamlStep(rest)], inlineStyles, presets, transition, follow };
       } catch (e) {
         reportError("invalid JSON spec: " + e.message);
         return empty;
@@ -385,7 +386,7 @@
     applyEntries(lines, step.entries, resolve);
   }
 
-  function applyProgressive(preEl, codeEl, steps, resolve) {
+  function applyProgressive(preEl, codeEl, steps, resolve, follow) {
     const lines = getLineEls(codeEl);
 
     const allTouched = { classes: new Set(), props: new Set() };
@@ -432,33 +433,34 @@
       applyEntries(lines, step.entries, resolve);
     };
 
+    // Fork addition: fragment-toggle support. While a reader has switched
+    // steps off (`fragments: false`), reveal.js marks every fragment visible
+    // but fires no fragment events, so the step is worked out from the DOM and
+    // the block shows every step merged. It shows the last step instead if the
+    // block sets `code-line-style-static="last"`, or if it uses presence styles
+    // (enter / exit) and doesn't set `"merged"`: those describe changes over
+    // time, and merging them hides lines the slide ends up showing.
+    const stepsOff = () => !!window.Reveal && window.Reveal.getConfig().fragments === false;
+    const explicitStatic = readAttr(preEl, "code-line-style-static"); // null unless set
+    const showLast = explicitStatic === "last" || (presenceLines.size > 0 && explicitStatic !== "merged");
+    const applyFinished = () => {
+      if (showLast) return applyStep(steps.length - 1);
+      clearAll(lines, totalTouched, container);
+      applyEntries(lines, steps.flatMap((s) => s.entries), resolve);
+    };
+    const show = (n) => (stepsOff() ? applyFinished() : applyStep(n));
+
     applyStep(0);
 
-    // LOCAL ADDITION (not upstream; `quarto update` will overwrite it):
-    // `code-line-style-follow=".selector"` drives the steps from other
-    // fragments on the same slide instead of the block's own hidden fragments.
-    // Step N is shown when N of the matching fragments are visible.
-    const followSel = readAttr(preEl, "code-line-style-follow");
-    if (followSel && window.Reveal) {
-      const slide = preEl.closest("section");
-      if (slide) {
-        const sync = () => {
-          const n = Array.from(slide.querySelectorAll(followSel))
-            .filter((el) => el.classList.contains("visible")).length;
-          applyStep(Math.min(n, steps.length - 1));
-        };
-        const onFragment = (e) => {
-          if (e.fragment && slide.contains(e.fragment)) sync();
-        };
-        window.Reveal.on("fragmentshown", onFragment);
-        window.Reveal.on("fragmenthidden", onFragment);
-        window.Reveal.on("slidechanged", () => {
-          if (window.Reveal.getCurrentSlide() === slide) sync();
-        });
-        sync();
-        return;
-      }
+    // Follow mode: let other fragments on the slide drive the steps instead
+    // of the block's own hidden fragments, so code steps can be in sync with
+    // e.g. bullets in another column.
+    const slide = follow ? preEl.closest("section") : null;
+    if (slide) {
+      followFragments(slide, follow, steps.length, show);
+      return;
     }
+    if (follow) reportError("code-line-style-follow needs the block to be on a revealjs slide");
 
     for (let i = 1; i < steps.length; i++) {
       const frag = document.createElement("span");
@@ -469,15 +471,59 @@
     }
 
     if (window.Reveal) {
+      // Count the visible step markers rather than reading the event's own
+      // fragment: reveal can show or hide several in one event, and
+      // fragment-toggle changes them without any event at all.
+      const section = preEl.closest("section");
+      const refresh = () => show(preEl.querySelectorAll(".cs-step.visible").length);
       const handler = (e) => {
-        if (!preEl.contains(e.fragment)) return;
-        const idx = parseInt(e.fragment.getAttribute("data-cs-step") || "0", 10);
-        if (e.type === "fragmentshown") applyStep(idx);
-        if (e.type === "fragmenthidden") applyStep(idx - 1);
+        if ((e.fragments || [e.fragment]).some((f) => f && preEl.contains(f))) refresh();
       };
       window.Reveal.on("fragmentshown", handler);
       window.Reveal.on("fragmenthidden", handler);
+      window.Reveal.on("fragmentstoggled", refresh);
+      window.Reveal.on("slidechanged", () => {
+        if (window.Reveal.getCurrentSlide() === section) refresh();
+      });
+      refresh();
     }
+  }
+
+  // Show step N when N of the slide's fragments matching `selector` are
+  // visible. Counting visible fragments, rather than reading the event's own
+  // fragment, keeps the step right when reveal shows or hides several at
+  // once (jumping to a slide, or coming back to it with everything shown).
+  function followFragments(slide, selector, stepCount, show) {
+    let targets;
+    try {
+      targets = slide.querySelectorAll(selector);
+    } catch (e) {
+      reportError("invalid code-line-style-follow selector: " + selector);
+      return;
+    }
+    if (targets.length === 0) {
+      reportError("code-line-style-follow matched no elements: " + selector);
+    }
+
+    const sync = () => {
+      const n = Array.from(slide.querySelectorAll(selector))
+        .filter((el) => el.classList.contains("visible")).length;
+      show(Math.min(n, stepCount - 1));
+    };
+
+    if (window.Reveal) {
+      const onFragment = (e) => {
+        if ((e.fragments || [e.fragment]).some((f) => f && slide.contains(f))) sync();
+      };
+      window.Reveal.on("fragmentshown", onFragment);
+      window.Reveal.on("fragmenthidden", onFragment);
+      // Fork addition: fragment-toggle support (see applyProgressive).
+      window.Reveal.on("fragmentstoggled", sync);
+      window.Reveal.on("slidechanged", () => {
+        if (window.Reveal.getCurrentSlide() === slide) sync();
+      });
+    }
+    sync();
   }
 
   // ---------------------------------------------------------------------------
@@ -523,7 +569,8 @@
       currentBlock = preEl.closest("div.sourceCode") || preEl;
       const spec = getSpec(preEl);
       if (!spec) { currentBlock = null; return; }
-      const { steps, inlineStyles, presets, transition } = parseSpec(spec);
+      const { steps, inlineStyles, presets, transition, follow: specFollow } = parseSpec(spec);
+      const follow = specFollow || readAttr(preEl, "code-line-style-follow");
       if (steps.length === 0) { currentBlock = null; return; }
       const presetNames = presets || getPresets(preEl);
       const resolve = makeResolver(presetNames, inlineStyles);
@@ -535,7 +582,7 @@
       if (steps.length === 1) {
         applyStatic(codeEl, steps[0], resolve);
       } else if (window.Reveal) {
-        applyProgressive(preEl, codeEl, steps, resolve);
+        applyProgressive(preEl, codeEl, steps, resolve, follow);
       } else {
         // No Reveal → no fragments. Pick a static collapse strategy.
         const mode = getStaticMode(preEl);
