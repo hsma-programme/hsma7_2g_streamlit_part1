@@ -56,3 +56,44 @@
 .reveal .slides a.launch-btn:hover {
   filter: brightness(1.15);
 }
+
+/* ---------------------------------------------------------------------- */
+/* Hover (or focus) a [term]{.code-peek} to show the .code-peek-popup
+/* on the same slide
+/* ---------------------------------------------------------------------- */
+
+.reveal .slides .code-peek {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+.reveal .slides .code-peek-popup {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  text-align: left;
+  background-color: #191919;
+  border: 1px solid #7ac943;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.reveal .slides .code-peek-popup div.sourceCode,
+.reveal .slides .code-peek-popup pre {
+  margin: 0;
+  box-shadow: none;
+}
+
+.reveal .slides .code-peek-popup pre code {
+  max-height: none;
+  overflow: visible;
+  font-size: 1.2em;
+}
+
+.reveal .slides section:has(.code-peek:hover, .code-peek:focus) .code-peek-popup {
+  display: block;
+}

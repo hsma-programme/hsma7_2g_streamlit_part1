@@ -1134,7 +1134,13 @@ trial = Trial(param=params)
 trial.run_trial()
 trial.calculate_trial_results()
 ```
-This would just run the model with the defaults from the params class.
+This would just run the model with the defaults from the [params class]{.code-peek tabindex="0"}.
+
+::: {.code-peek-popup}
+```{.python}
+{{< include code/simple/param.py >}}
+```
+:::
 
 ```{.python}
 params = Param(
