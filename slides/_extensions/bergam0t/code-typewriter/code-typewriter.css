@@ -8,6 +8,19 @@
   display: none;
 }
 
+/* fit-width: the window is as wide as the widest version, which the script
+   measures; until then, as wide as the version shown. The width goes on the
+   version, not the code, so Quarto's copy button stays in the window's corner */
+.reveal .code-typewriter[data-ct-fit="true"] .ct-version {
+  width: var(--ct-code-width, fit-content);
+  max-width: 100%;
+}
+
+.reveal .code-typewriter[data-ct-fit="true"][data-ct-align="center"] .ct-version {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 /* Dim the lines that haven't changed. Quarto's line-highlight plugin has the
    same rule, so this matches code-line-numbers; repeated here in case that
    plugin's stylesheet isn't loaded */

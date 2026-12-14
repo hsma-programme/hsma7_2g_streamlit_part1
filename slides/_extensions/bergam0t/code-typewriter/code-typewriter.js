@@ -124,6 +124,54 @@
     return [Math.max(p, Math.min(indentOf(b), b.length - s)), b.length - s];
   }
 
+  // Sort ranges and join any that overlap or touch, so wrappers never nest
+  function mergeRanges(ranges) {
+    const merged = [];
+    ranges
+      .filter(([start, end]) => end > start)
+      .sort((x, y) => x[0] - y[0])
+      .forEach(([start, end]) => {
+        const last = merged[merged.length - 1];
+        if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+        else merged.push([start, end]);
+      });
+    return merged;
+  }
+
+  // Where the marks on line a end up once it has been edited into line b:
+  // those in the matching start stay put, those in the matching end move with
+  // it, and those in the replaced middle are dropped
+  function carryRanges(ranges, a, b) {
+    const p = commonPrefix(a, b);
+    const s = commonSuffix(a, b, p);
+    const shift = b.length - a.length;
+    const indent = indentOf(b);
+    const carried = [];
+    ranges.forEach(([start, end]) => {
+      carried.push([Math.max(start, indent), Math.min(end, p)]);
+      carried.push([Math.max(start + shift, b.length - s, indent), end + shift]);
+    });
+    return carried;
+  }
+
+  // The typed ranges of each line of the target version, as a map of line to
+  // ranges. `earlier` is that map for the version before, if its marks are
+  // being kept
+  function typedLines(edits, from, to, scope, earlier) {
+    const lines = new Map();
+    edits.forEach((e) => {
+      if (e.type === "del") return;
+      let ranges = [];
+      if (earlier && e.type !== "ins") {
+        ranges = carryRanges(earlier.get(e.a) || [], from[e.a].text, to[e.b].text);
+      }
+      if (e.type !== "keep") ranges.push(typedRange(e, from, to, scope));
+      ranges = mergeRanges(ranges);
+      if (ranges.length) lines.set(e.b, ranges);
+    });
+    return lines;
+  }
+
   // Wrap characters [start, end) of a highlighted line. Each text node is
   // wrapped on its own, so the wrapper is always innermost: inside Pandoc's
   // token spans, where its colour wins over the token's
@@ -157,7 +205,7 @@
 
     while (k < ops.length) {
       if (ops[k].type === "keep") {
-        edits.push({ type: "keep", b: ops[k].b });
+        edits.push({ type: "keep", a: ops[k].a, b: ops[k].b });
         k++;
         continue;
       }
@@ -202,10 +250,13 @@
       this.pause = Number(container.dataset.ctPause) || 0;
       this.typedStyle = container.dataset.ctTypedStyle || "";
       this.typedScope = container.dataset.ctTypedScope === "line" ? "line" : "chars";
-      // "step", "typing", or milliseconds until the style fades
+      // "step", "typing", "always", or milliseconds until the style fades
       const lasts = container.dataset.ctTypedLasts;
       const ms = Number(lasts);
-      this.typedLasts = lasts === "typing" ? "typing" : lasts && Number.isFinite(ms) ? ms : "step";
+      this.typedLasts =
+        lasts === "typing" || lasts === "always"
+          ? lasts
+          : lasts && Number.isFinite(ms) ? ms : "step";
 
       const versionEls = Array.from(container.querySelectorAll(".ct-version"));
       this.versions = versionEls.map((v) =>
@@ -213,6 +264,8 @@
       );
 
       const live = versionEls[0];
+      this.box = live;
+      this.fit = container.dataset.ctFit === "true";
       this.code = live.querySelector("pre code");
       const first = lineSpans(this.code)[0];
       this.idPrefix = first ? first.id.replace(/-\d+$/, "") : "ct";
@@ -229,9 +282,8 @@
         const made = edits.filter((e) => e.type === "mod" || e.type === "ins");
         this.edits.push(edits);
         this.changed.push(new Set(made.map((e) => e.b)));
-        this.typed.push(
-          new Map(made.map((e) => [e.b, typedRange(e, from, to, this.typedScope)]))
-        );
+        const earlier = this.typedLasts === "always" ? this.typed[i - 1] : null;
+        this.typed.push(typedLines(edits, from, to, this.typedScope, earlier));
       }
 
       this.captionBox = container.querySelector(":scope > .ct-captions");
@@ -290,11 +342,34 @@
       return span;
     }
 
-    // Style the typed part of a finished line, unless the style only lasts
+    // Style the typed parts of a finished line, unless the style only lasts
     // while typing
-    markLine(span, range) {
-      if (!range || this.typedLasts === "typing") return;
-      markRange(span, range[0], range[1], () => this.makeTyped());
+    markLine(span, ranges) {
+      if (!ranges || this.typedLasts === "typing") return;
+      ranges.forEach(([start, end]) => {
+        markRange(span, start, end, () => this.makeTyped());
+      });
+    }
+
+    // Plain text that keeps its marks as it changes. It stands in for a text
+    // node: typing and deleting only use `data`
+    markedText(text, ranges) {
+      const node = document.createElement("span");
+      const self = this;
+      const paint = (value) => {
+        node.textContent = value;
+        self.markLine(node, ranges);
+      };
+      paint(text);
+      return {
+        node,
+        get data() {
+          return node.textContent;
+        },
+        set data(value) {
+          paint(value);
+        },
+      };
     }
 
     // With typed-lasts set to a time, fade the style out after it. Any later
@@ -312,7 +387,8 @@
     }
 
     // `marked` shows what the version changed (emphasis and the typed-code
-    // style); `fade` lets the style fade, if it's set to
+    // style); `fade` lets the style fade, if it's set to. A style that's set
+    // to last always shows either way
     render(version, marked = true, fade = true) {
       const lines = this.versions[version];
       const changed = this.changed[version];
@@ -334,21 +410,25 @@
       this.showCaption(version);
 
       this.fadeToken++;
-      if (marked) {
+      if (marked || this.typedLasts === "always") {
         const spans = lineSpans(this.code);
-        this.typed[version].forEach((range, i) => this.markLine(spans[i], range));
+        this.typed[version].forEach((ranges, i) => this.markLine(spans[i], ranges));
         if (fade) this.scheduleFade();
       }
     }
 
     // Reserve the height of the tallest version and caption, so the slide doesn't jump
-    // about as lines come and go. Only possible once the slide is laid out
+    // about as lines come and go. With fit-width, also fix the width at the
+    // widest version's. Only possible once the slide is laid out
     measure() {
       if (this.measured || this.el.classList.contains("ct-busy")) return;
       if (!this.code.offsetHeight) return;
       const current = this.current;
       let tallest = 0;
       let tallestCaption = 0;
+      let widest = 0;
+      // Unset, the version box shrinks to fit the version in it
+      this.el.style.removeProperty("--ct-code-width");
       // Captions are measured one at a time, as they show when stepping
       const complete = this.el.classList.contains("ct-complete");
       this.el.classList.remove("ct-complete");
@@ -356,6 +436,7 @@
       for (let v = 0; v < this.versions.length; v++) {
         this.render(v, true, false);
         tallest = Math.max(tallest, this.code.offsetHeight);
+        if (this.fit) widest = Math.max(widest, this.box.offsetWidth);
         if (this.captionBox) {
           tallestCaption = Math.max(tallestCaption, this.captionBox.offsetHeight);
         }
@@ -366,6 +447,8 @@
       }
       this.code.style.boxSizing = "border-box";
       this.code.style.minHeight = tallest + "px";
+      // A pixel spare, as offsetWidth rounds: a fraction short would scroll
+      if (this.fit) this.el.style.setProperty("--ct-code-width", widest + 1 + "px");
       this.render(current);
       this.measured = true;
     }
@@ -409,30 +492,35 @@
     // Put a line into editing mode: plain text either side of a caret. Typing
     // goes into `typed`, a styled wrapper just before the caret. With `lead`
     // (typed-scope "line"), the wrapper takes in the whole line from that
-    // many characters on, so all of it is styled while it's edited
-    edit(span, before, after, { typed = true, lead = -1 } = {}) {
+    // many characters on, so all of it is styled while it's edited. `kept` is
+    // the line's marks from earlier versions, which stay while it's edited
+    edit(span, before, after, { typed = true, lead = -1, kept = [] } = {}) {
       const anchor = span.querySelector(":scope > a:first-child");
       span.textContent = "";
       if (anchor) span.appendChild(anchor);
       const caret = document.createElement("span");
       caret.className = "ct-caret";
-      const tail = document.createTextNode(after);
+      // The marks within `after`, counted from its start
+      const tailKept = kept.map(([s, e]) => [s - before.length, e - before.length]);
+      let tail = this.markedText(after, tailKept).node;
       const typedText = document.createTextNode("");
       const wrapper = this.makeTyped();
       wrapper.appendChild(typedText);
       let head;
 
       if (!typed) {
-        head = document.createTextNode(before);
-        span.append(head, caret, tail);
+        head = this.markedText(before, kept);
+        span.append(head.node, caret, tail);
       } else if (lead >= 0) {
+        // The whole line is in the wrapper, so it needs no marks of its own
         head = document.createTextNode(before.slice(lead));
+        tail = document.createTextNode(after);
         wrapper.prepend(head);
         wrapper.append(caret, tail);
         span.append(document.createTextNode(before.slice(0, lead)), wrapper);
       } else {
-        head = document.createTextNode(before);
-        span.append(head, wrapper, caret, tail);
+        head = this.markedText(before, kept);
+        span.append(head.node, wrapper, caret, tail);
       }
 
       if (this.emphasis) span.classList.add("highlight-line");
@@ -440,12 +528,12 @@
       return { head, typed: typedText };
     }
 
-    finish(span, line, range) {
+    finish(span, line, ranges) {
       const anchor = span.querySelector(":scope > a:first-child");
       span.innerHTML = line.html;
       if (anchor) span.prepend(anchor);
       span.classList.toggle("highlight-line", this.emphasis);
-      this.markLine(span, range);
+      this.markLine(span, ranges);
     }
 
     // Type `text` into `typed`. If the line is empty up to here, its
@@ -484,6 +572,9 @@
       const target = this.versions[to];
       const lineGap = this.speed * 4;
       const ranges = this.typed[to];
+      // Marks already on screen that stay on a line while it's edited
+      const keep = this.typedLasts === "always";
+      const earlier = (a) => (keep && this.typed[from].get(a)) || [];
       const lineScope = this.typedScope === "line";
       let lines = lineSpans(this.code);
       let pos = 0;
@@ -506,7 +597,7 @@
             const p = commonPrefix(a, b);
             const s = commonSuffix(a, b, p);
             const lead = lineScope ? Math.min(indentOf(a), p) : -1;
-            const { head, typed } = this.edit(span, a.slice(0, a.length - s), a.slice(a.length - s), { lead });
+            const { head, typed } = this.edit(span, a.slice(0, a.length - s), a.slice(a.length - s), { lead, kept: earlier(e.a) });
             await this.backspace(head, a.length - s - p, token);
             await this.type(head, typed, b.slice(p, b.length - s), token);
             await this.sleep(lineGap, token);
@@ -534,7 +625,7 @@
           } else if (e.type === "del") {
             const span = lines[pos];
             const text = source[e.a].text;
-            const { head } = this.edit(span, text, "", { typed: false });
+            const { head } = this.edit(span, text, "", { typed: false, kept: earlier(e.a) });
             await this.backspace(head, text.length, token);
             await this.sleep(lineGap, token);
             const sep = span.nextSibling || span.previousSibling;
@@ -685,6 +776,7 @@
         if (t.el.classList.contains("ct-busy")) return;
         t.measured = false;
         t.code.style.minHeight = "";
+        t.el.style.removeProperty("--ct-code-width");
         if (t.captionBox) t.captionBox.style.removeProperty("--ct-caption-height");
         if (t.slide === slide) t.measure();
       });

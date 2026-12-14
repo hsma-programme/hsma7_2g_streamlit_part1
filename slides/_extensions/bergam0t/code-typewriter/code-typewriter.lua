@@ -32,10 +32,12 @@ local defaults = {
   ["typed-highlight"] = "",
   ["typed-css"] = "",
   ["typed-scope"] = "chars",
-  ["typed-lasts"] = "step"
+  ["typed-lasts"] = "step",
+  ["fit-width"] = false,
+  ["fit-align"] = "left"
 }
 
-local string_options = { "typed-color", "typed-highlight", "typed-css", "typed-scope", "typed-lasts" }
+local string_options = { "typed-color", "typed-highlight", "typed-css", "typed-scope", "typed-lasts", "fit-align" }
 
 local default_highlight = "rgba(255, 213, 0, 0.35)"
 
@@ -81,6 +83,10 @@ local function read_options(meta)
 
   if options["typed-bold"] ~= nil then
     defaults["typed-bold"] = is_true(options["typed-bold"])
+  end
+
+  if options["fit-width"] ~= nil then
+    defaults["fit-width"] = is_true(options["fit-width"])
   end
 
   for _, name in ipairs(string_options) do
@@ -167,7 +173,7 @@ local function typed_scope(value)
 end
 
 local function typed_lasts(value)
-  if value == "step" or value == "typing" then
+  if value == "step" or value == "typing" or value == "always" then
     return value
   end
 
@@ -176,8 +182,21 @@ local function typed_lasts(value)
     return tostring(ms)
   end
 
-  quarto.log.warning("code-typewriter: typed-lasts should be 'step', 'typing' or a number of milliseconds, not '" .. value .. "'")
+  quarto.log.warning("code-typewriter: typed-lasts should be 'step', 'typing', 'always' or a number of milliseconds, not '" .. value .. "'")
   return "step"
+end
+
+local function fit_align(value)
+  if value == "left" or value == "center" then
+    return value
+  end
+
+  if value == "centre" then
+    return "center"
+  end
+
+  quarto.log.warning("code-typewriter: fit-align should be 'left' or 'center', not '" .. value .. "'")
+  return "left"
 end
 
 -- An HTML comment isn't part of a caption
@@ -253,7 +272,7 @@ local function code_typewriter(el)
 
   quarto.doc.add_html_dependency({
     name = "code-typewriter",
-    version = "0.4.0",
+    version = "0.6.0",
     scripts = { { path = "code-typewriter.js", afterBody = true } },
     stylesheets = { "code-typewriter.css" }
   })
@@ -270,6 +289,8 @@ local function code_typewriter(el)
   )
   local scope = typed_scope(string_option(el, "typed-scope"))
   local lasts = typed_lasts(string_option(el, "typed-lasts"))
+  local fit = bool_option(el, "fit-width")
+  local align = fit_align(string_option(el, "fit-align"))
   local fragment_index = tonumber(el.attributes["fragment-index"] or "")
   el.attributes["fragment-index"] = nil
 
@@ -335,6 +356,8 @@ local function code_typewriter(el)
   el.attributes["data-ct-typed-style"] = style
   el.attributes["data-ct-typed-scope"] = scope
   el.attributes["data-ct-typed-lasts"] = lasts
+  el.attributes["data-ct-fit"] = tostring(fit)
+  el.attributes["data-ct-align"] = align
 
   return el
 end

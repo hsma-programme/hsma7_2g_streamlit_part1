@@ -14,6 +14,13 @@
 // `data-stlite-src` is ignored by reveal.js, so its own lazy-loading and
 // fragment handling (which would delay loading until a fragment is shown)
 // doesn't interfere.
+//
+// iframe-resizer sizes each frame to its app. If `data-stlite-max-height` is
+// set, the frame is capped at that height and the app scrolls inside it, so
+// an app that reports a very tall height while it is still loading can't
+// push the rest of a slide out of place. Each time a slide is shown, its
+// loaded apps are asked to measure themselves again, in case they started
+// while the slide was hidden.
 
 (function () {
   var DEFAULT_PRELOAD_AHEAD = 1;
@@ -50,9 +57,18 @@
     lazyFrames().forEach(loadFrame);
   }
 
+  function remeasure(slide) {
+    if (!slide) return;
+    slide.querySelectorAll("iframe.stlite[src]").forEach(function (f) {
+      if (f.iFrameResizer) f.iFrameResizer.resize();
+    });
+  }
+
   function sync() {
     var slides = Reveal.getSlides();
-    var current = slides.indexOf(Reveal.getCurrentSlide());
+    var currentSlide = Reveal.getCurrentSlide();
+    var current = slides.indexOf(currentSlide);
+    remeasure(currentSlide);
     lazyFrames().forEach(function (f) {
       var own = slides.indexOf(f.closest("section"));
       if (own === -1) {
@@ -92,7 +108,25 @@
       var o = new URL(f.getAttribute("data-stlite-src"), location.href).origin;
       if (origins.indexOf(o) === -1) origins.push(o);
     });
-    iFrameResize({ minHeight: 140, checkOrigin: origins }, ".stlite");
+    frames().forEach(function (f) {
+      var options = { minHeight: 140, checkOrigin: origins };
+      var maxHeight = f.getAttribute("data-stlite-max-height");
+      if (maxHeight) {
+        // Pixels (450 or 450px) are given as a number, so iframe-resizer clamps
+        // the height itself as well as setting CSS max-height. Other units
+        // (60vh, 20em) are passed through as CSS only.
+        if (/^\d+(\.\d+)?(px)?$/i.test(maxHeight)) {
+          options.maxHeight = parseFloat(maxHeight);
+          // iframe-resizer throws if minHeight is above maxHeight, which would
+          // leave this frame unsized, so a small cap lowers the minimum too.
+          options.minHeight = Math.min(options.minHeight, options.maxHeight);
+        } else {
+          options.maxHeight = maxHeight;
+        }
+        options.scrolling = "auto";
+      }
+      iFrameResize(options, f);
+    });
     setup();
   });
 })();
