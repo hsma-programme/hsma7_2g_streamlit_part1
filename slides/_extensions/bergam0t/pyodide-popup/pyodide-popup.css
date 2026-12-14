@@ -1,0 +1,346 @@
+/* pyodide-popup. The window sits on <body>, outside .reveal, so it is not
+   scaled with the slides and sizes are real screen pixels. */
+
+.pyodide-popup {
+  --pp-font-size: 20px;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.pyodide-popup[hidden],
+.pyodide-popup [hidden] {
+  display: none !important;
+}
+
+.pyodide-popup .pp-panel {
+  display: flex;
+  flex-direction: column;
+  width: 92vw;
+  height: 90vh;
+  background: #1e2127;
+  color: #e6e6e6;
+  border: 1px solid #4b5263;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  outline: none;
+}
+
+/* ---- Header and toolbar ------------------------------------------------ */
+
+.pyodide-popup .pp-header,
+.pyodide-popup .pp-toolbar,
+.pyodide-popup .pp-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #282c34;
+  font-size: 16px;
+}
+
+.pyodide-popup .pp-title {
+  font-weight: 700;
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pyodide-popup .pp-spacer {
+  flex: 1;
+}
+
+.pyodide-popup .pp-status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #3a3f4b;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pyodide-popup .pp-status.is-loading,
+.pyodide-popup .pp-status.is-running {
+  background: #8a6d1d;
+}
+
+.pyodide-popup .pp-status.is-ready {
+  background: #2f6b3a;
+}
+
+.pyodide-popup .pp-status.is-failed {
+  background: #8f2d2d;
+}
+
+.pyodide-popup .pp-button {
+  padding: 5px 14px;
+  border: 1px solid #5c6370;
+  border-radius: 6px;
+  background: #3a3f4b;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pyodide-popup .pp-button:hover:not(:disabled) {
+  background: #4b5263;
+}
+
+.pyodide-popup .pp-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pyodide-popup .pp-button.pp-clear {
+  padding: 8px 36px;
+  background: #b3541e;
+  border-color: #d9773f;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.pyodide-popup .pp-button.pp-clear:hover {
+  background: #cc6325;
+}
+
+.pyodide-popup .pp-key {
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: 400 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+  opacity: 0.85;
+}
+
+.pyodide-popup .pp-button.pp-run-button {
+  background: #2f6b3a;
+  border-color: #4c9a5b;
+  font-weight: 700;
+}
+
+.pyodide-popup .pp-button.pp-run-button:hover {
+  background: #3a8248;
+}
+
+.pyodide-popup .pp-hint {
+  color: #9aa2b1;
+  font-size: 14px;
+}
+
+.pyodide-popup .pp-banner {
+  background: #4a3f1f;
+}
+
+/* ---- Transcript -------------------------------------------------------- */
+
+.pyodide-popup .pp-transcript {
+  flex: 1 1 55%;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 14px;
+  font-size: var(--pp-font-size);
+}
+
+.pyodide-popup .pp-log:empty::before {
+  content: "Output appears here.";
+  color: #7f8796;
+}
+
+.pyodide-popup .pp-run {
+  margin-bottom: 14px;
+}
+
+.pyodide-popup .pp-run.is-pending {
+  opacity: 0.75;
+}
+
+.pyodide-popup pre {
+  margin: 0 0 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  width: auto;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: var(--pp-font-size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pyodide-popup pre.pp-code {
+  padding: 4px 10px;
+  border-left: 3px solid #61afef;
+  color: #9aa2b1;
+  max-height: 8.5em;
+  overflow: auto;
+}
+
+.pyodide-popup pre.pp-stderr {
+  color: #e5c07b;
+}
+
+.pyodide-popup pre.pp-error {
+  color: #ff7b72;
+}
+
+.pyodide-popup pre.pp-note {
+  color: #9aa2b1;
+  font-style: italic;
+}
+
+.pyodide-popup pre.pp-result {
+  color: #98c379;
+}
+
+.pyodide-popup .pp-html {
+  overflow-x: auto;
+}
+
+.pyodide-popup .pp-html table {
+  border-collapse: collapse;
+  margin: 4px 0;
+  color: inherit;
+  font-size: var(--pp-font-size);
+}
+
+.pyodide-popup .pp-html th,
+.pyodide-popup .pp-html td {
+  padding: 3px 12px;
+  border: 1px solid #4b5263;
+  text-align: right;
+}
+
+.pyodide-popup .pp-html th {
+  background: #2c313a;
+}
+
+.pyodide-popup .pp-figure {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 6px 0;
+  background: #fff;
+  border-radius: 4px;
+}
+
+/* Sized to fit in the transcript without scrolling */
+.pyodide-popup .pp-plotly {
+  height: 40vh;
+  min-height: 260px;
+  margin: 6px 0;
+  overflow-x: auto;
+}
+
+.pyodide-popup .pp-plotly-plot {
+  height: 100%;
+}
+
+/* ---- Editor ------------------------------------------------------------ */
+
+.pyodide-popup .pp-editor {
+  flex: 0 0 38%;
+  min-height: 0;
+  border-top: 1px solid #4b5263;
+  background: #282c34;
+  font-size: var(--pp-font-size);
+}
+
+.pyodide-popup .pp-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 8px 14px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: #282c34;
+  color: #e6e6e6;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: var(--pp-font-size);
+  tab-size: 4;
+}
+
+.pyodide-popup .cm-editor {
+  height: 100%;
+}
+
+.pyodide-popup .cm-scroller {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+/* ---- On the slides ----------------------------------------------------- */
+
+.reveal .pyodide-popup-try-wrap {
+  margin: 0.4em 0;
+}
+
+.reveal button.pyodide-popup-try {
+  padding: 0.25em 1em;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--r-link-color, #2a76dd);
+  font: inherit;
+  font-size: 0.7em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reveal button.pyodide-popup-try::before {
+  content: "▶ ";
+}
+
+.reveal button.pyodide-popup-try:hover {
+  background: rgba(127, 127, 127, 0.18);
+}
+
+.pyodide-popup-corner {
+  position: fixed;
+  left: 50px;
+  bottom: 10px;
+  z-index: 30;
+  padding: 2px 8px;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.15);
+  color: #888;
+  font: 700 13px system-ui, sans-serif;
+  opacity: 0.35;
+  cursor: pointer;
+}
+
+/* Past the chalkboard's own buttons, when it is in use */
+body:has(.slide-chalkboard-buttons) .pyodide-popup-corner {
+  left: 130px;
+}
+
+.pyodide-popup-corner:hover,
+.pyodide-popup-corner:focus-visible {
+  opacity: 1;
+}
+
+.print-pdf .pyodide-popup-try-wrap,
+.print-pdf .pyodide-popup-corner {
+  display: none !important;
+}
+
+@media print {
+  .pyodide-popup,
+  .pyodide-popup-corner,
+  .pyodide-popup-try-wrap {
+    display: none !important;
+  }
+}

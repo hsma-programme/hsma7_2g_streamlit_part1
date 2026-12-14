@@ -11,6 +11,7 @@ filters:
   - bergam0t/code-typewriter
   - bergam0t/code-line-style
   - bergam0t/fragment-toggle
+  - bergam0t/pyodide-popup
 stlite:
   lazy: true          # false: load every app as soon as the page loads (the upstream behaviour)
   preload-ahead: 3    # start an app this many slides before its own slide
