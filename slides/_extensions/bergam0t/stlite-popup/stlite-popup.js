@@ -1,0 +1,808 @@
+// stlite-popup: a Streamlit app in a window over a revealjs presentation.
+//
+// The app runs in the browser with stlite (Streamlit on Pyodide), inside an
+// iframe so that Streamlit's styles can't reach the slides. One app is shared by
+// every "Try it" button: the first opens it, which takes a while as Python and
+// the packages download, and the others replace its code, which is quick.
+//
+// Changed code is written over app.py and Streamlit asked to run it again, as it
+// does when a file is saved with runOnSave, so the widgets keep their values.
+// Opening another button's app, or Restart app, also clears the session state.
+
+(function () {
+  "use strict";
+
+  const defaults = {
+    stliteVersion: "1.12.2",
+    requirements: [],
+    files: [],
+    preload: false,
+    fontSize: 18,
+    appZoom: 1
+  };
+  const config = Object.assign({}, defaults, window.StlitePopupConfig || {});
+
+  const CHANNEL = "stlite-popup";
+  const STORAGE_KEY = "stlite-popup:" + window.location.pathname;
+  const FONT_KEY = STORAGE_KEY + ":font-size";
+  const ZOOM_KEY = STORAGE_KEY + ":zoom";
+  // An app with no code of its own, for starting stlite before any button is used
+  const BLANK_APP = "import streamlit as st\n";
+  // Asking Streamlit to rerun returns at once. One that hasn't is stuck behind
+  // app code that never finishes
+  const RESPONSE_TIMEOUT = 10000;
+  // Code importing a module no earlier run imported may first download its
+  // package, and the rerun request only returns once that is done
+  const NEW_IMPORTS_TIMEOUT = 90000;
+  // Streamlit puts columns one under another in an app narrower than this
+  const NARROW_APP = 640;
+
+  // ---- The page inside the iframe -----------------------------------------
+
+  // Stringified into the iframe, so it must not refer to anything outside itself
+  function hostMain(base, zoom) {
+    const CHANNEL = "stlite-popup";
+    const ENTRYPOINT = "app.py";
+
+    // What Streamlit does when a file is saved and runOnSave is on. `fresh`
+    // also forgets the session state, as if the page had been reloaded.
+    //
+    // Code that doesn't compile is checked for first: Streamlit would report it
+    // in a dialog which takes the keyboard from the code editor, and keeps it
+    const RERUN = `
+def _stlite_popup_syntax_error(code):
+    import traceback
+    try:
+        compile(code, "app.py", "exec")
+    except SyntaxError as error:
+        return "".join(traceback.format_exception_only(type(error), error))
+    return None
+
+def _stlite_popup_rerun(fresh):
+    from streamlit import runtime
+    for info in runtime.get_instance()._session_mgr.list_active_sessions():
+        session = info.session
+        session._script_cache.clear()
+        if fresh:
+            session._session_state.clear()
+            session.request_rerun(None)
+        else:
+            session.request_rerun(session._client_state)
+`;
+
+    let mount = null;
+    let controller = null;
+    let rerunReady = false;
+
+    const send = (type, data) => window.parent.postMessage(Object.assign({ channel: CHANNEL, type }, data), "*");
+    const message = (err) => String((err && err.message) || err);
+
+    function decode(content) {
+      const binary = atob(content);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+
+    function start({ code, files, requirements }) {
+      if (controller) controller.unmount();
+      rerunReady = false;
+      const appFiles = { [ENTRYPOINT]: code };
+      for (const file of files) appFiles[file.path] = decode(file.content);
+
+      controller = mount(
+        {
+          entrypoint: ENTRYPOINT,
+          files: appFiles,
+          requirements,
+          // The extension reruns the app itself when its code changes, so
+          // Streamlit's own "File change: Rerun?" prompt is turned off
+          streamlitConfig: { "client.toolbarMode": "viewer", "server.fileWatcherType": "none" }
+        },
+        document.getElementById("root")
+      );
+
+      const kernel = controller._kernel;
+      if (kernel && kernel.addEventListener) {
+        kernel.addEventListener("loadProgress", (event) => send("status", { text: String(event.detail || "Loading…") }));
+        // Python answers once the app's first run has loaded the packages its
+        // imports need, which is after stlite says it has finished loading
+        kernel.addEventListener("loadFinished", () => {
+          const starting = controller;
+          defineRerun()
+            .then(() => {
+              if (controller === starting) send("ready");
+            })
+            .catch((err) => send("failed", { text: message(err) }));
+        });
+        kernel.addEventListener("loadError", (event) => send("failed", { text: message(event.detail) }));
+      }
+    }
+
+    // An app that shows why the code can't run. A JSON string is also a
+    // Python string
+    function syntaxErrorApp(report) {
+      return (
+        "import streamlit as st\n" +
+        "st.error(\"This code has a syntax error, so the app can't run. Fix it and press Run app.\")\n" +
+        "st.code(" + JSON.stringify(report) + ", language=None)\n"
+      );
+    }
+
+    async function defineRerun() {
+      if (!rerunReady) {
+        await controller.runPython(RERUN);
+        rerunReady = true;
+      }
+    }
+
+    async function run({ id, code, fresh }) {
+      try {
+        await defineRerun();
+        const report = await controller.runPython("_stlite_popup_syntax_error(" + JSON.stringify(code) + ")");
+        await controller.writeFile(ENTRYPOINT, typeof report === "string" ? syntaxErrorApp(report) : code);
+        await controller.runPython("_stlite_popup_rerun(" + (fresh ? "True" : "False") + ")");
+        send("done", { id });
+      } catch (err) {
+        send("done", { id, error: message(err) });
+      }
+    }
+
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (event.source !== window.parent || !data || data.channel !== CHANNEL) return;
+      try {
+        if (data.type === "start") start(data);
+        else if (data.type === "run") run(data);
+        else if (data.type === "zoom") document.documentElement.style.zoom = String(data.value);
+      } catch (err) {
+        send("failed", { text: message(err) });
+      }
+    });
+
+    // Keys pressed in the app don't reach the slides' page
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !event.defaultPrevented) send("escape");
+    });
+
+    document.documentElement.style.zoom = String(zoom);
+
+    import(base + "stlite.js")
+      .then((module) => {
+        mount = module.mount;
+        send("loaded");
+      })
+      .catch((err) => send("failed", { text: "stlite could not be downloaded: " + message(err) }));
+  }
+
+  function hostDocument() {
+    const base = "https://cdn.jsdelivr.net/npm/@stlite/browser@" + config.stliteVersion + "/build/";
+    const script = "(" + hostMain.toString() + ")(" + JSON.stringify(base) + ", " + JSON.stringify(zoom) + ");";
+    return (
+      "<!doctype html><html><head><meta charset=\"utf-8\">" +
+      "<link rel=\"stylesheet\" href=\"" + base + "stlite.css\">" +
+      "<style>html,body{margin:0;min-height:100%;}</style></head>" +
+      "<body><div id=\"root\"></div>" +
+      // Escaped so that no "</script>" in the code can end the element early
+      "<script type=\"module\">" + script.replace(/<\//g, "<\\/") + "</scr" + "ipt>" +
+      "</body></html>"
+    );
+  }
+
+  // ---- State --------------------------------------------------------------
+
+  const snippets = new Map();
+  let active = null; // the snippet in the window
+
+  // The app: "none" until first needed, then "starting" (stlite downloading),
+  // "loading" (Python and packages), "ready", "busy" (asked to rerun) or "failed"
+  let appState = "none";
+  let appStatusText = "";
+  let frame = null;
+  let hostLoaded = false;
+  let started = false;
+  let appSnippet = null; // the button whose code was last asked for
+  let appCode = null; // the code last asked for
+  let kernelCode = null; // the code last given to the app, which may still be starting
+  let stuck = false;
+  let imported = new Set(); // modules the app's code has imported since Python started
+  let request = null; // { id, code, timer }
+  let late = null; // a request that took too long, which may yet be answered
+  let nextRequest = 1;
+
+  let deck = null;
+  let ui = null;
+  let editor = null;
+  let isOpen = false;
+  let editing = false;
+  let previousKeyboard = true;
+  let previousFocus = null;
+  let zoom = config.appZoom;
+
+  function snippet(number) {
+    const id = String(number);
+    let found = snippets.get(id);
+    if (!found) {
+      const source = document.getElementById("stlite-popup-snippet-" + id);
+      if (!source) return null;
+      const data = JSON.parse(source.textContent);
+      found = { id, original: data.code, code: data.code, title: data.title || null };
+      snippets.set(id, found);
+    }
+    return found;
+  }
+
+  // ---- Helpers ------------------------------------------------------------
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function button(label, title, onClick, className) {
+    const node = el("button", className || "sp-button", label);
+    node.type = "button";
+    node.title = title;
+    node.addEventListener("click", onClick);
+    return node;
+  }
+
+  function remember(key, value) {
+    try {
+      window.localStorage.setItem(key, String(value));
+    } catch (err) {
+      /* storage unavailable */
+    }
+  }
+
+  function recall(key) {
+    try {
+      return parseFloat(window.localStorage.getItem(key));
+    } catch (err) {
+      return NaN;
+    }
+  }
+
+  // ---- The app ------------------------------------------------------------
+
+  function post(type, data) {
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage(Object.assign({ channel: CHANNEL, type }, data), "*");
+    }
+  }
+
+  function startHost() {
+    if (frame) return;
+    build();
+    frame = el("iframe", "sp-frame");
+    frame.title = "Streamlit app";
+    // Clipboard for st.code's copy button, downloads for st.download_button
+    frame.setAttribute("allow", "clipboard-write");
+    frame.srcdoc = hostDocument();
+    ui.app.prepend(frame);
+    setAppState("starting", "Downloading stlite…");
+  }
+
+  // Run `code` as the app. `fresh` clears the session state first
+  function showApp(code, fresh) {
+    appCode = code;
+    startHost();
+
+    if (!started) {
+      if (hostLoaded) startApp();
+      return;
+    }
+    // Still starting: it runs the latest code once it is ready
+    if (appState === "loading" || appState === "starting") return;
+
+    if (stuck || appState === "failed") restartApp();
+    else sendRun(code, fresh);
+  }
+
+  function startApp() {
+    started = true;
+    stuck = false;
+    kernelCode = appCode === null ? BLANK_APP : appCode;
+    imported = importsOf(kernelCode);
+    post("start", { code: kernelCode, files: config.files || [], requirements: config.requirements || [] });
+    setAppState("loading", "Starting Python…");
+  }
+
+  // A new Python, for when the app is stuck or failed to start
+  function restartApp() {
+    clearRequest();
+    if (hostLoaded) startApp();
+    else started = false;
+  }
+
+  function sendRun(code, fresh) {
+    clearRequest();
+    const id = nextRequest++;
+    const loading = [...importsOf(code)].some((name) => !imported.has(name));
+    request = {
+      id,
+      code,
+      timer: setTimeout(() => {
+        if (!request || request.id !== id) return;
+        late = request;
+        request = null;
+        stuck = true;
+        setAppState("failed", "Not responding: Restart app");
+      }, loading ? NEW_IMPORTS_TIMEOUT : RESPONSE_TIMEOUT)
+    };
+    kernelCode = code;
+    setAppState("busy", "Updating…");
+    post("run", { id, code, fresh });
+  }
+
+  // The top-level modules that code imports, as far as a quick look can tell
+  function importsOf(code) {
+    const names = new Set();
+    for (const line of code.split(/\r?\n/)) {
+      const from = /^\s*from\s+([A-Za-z_][\w.]*)\s+import\b/.exec(line);
+      const plain = from ? null : /^\s*import\s+([^#;]+)/.exec(line);
+      const modules = from ? [from[1]] : plain ? plain[1].split(",") : [];
+      for (const module of modules) {
+        const name = module.trim().split(/[\s.]/)[0];
+        if (name) names.add(name);
+      }
+    }
+    return names;
+  }
+
+  function clearRequest() {
+    if (request) clearTimeout(request.timer);
+    request = null;
+    late = null;
+  }
+
+  function onHostMessage(event) {
+    const data = event.data;
+    if (!frame || event.source !== frame.contentWindow || !data || data.channel !== CHANNEL) return;
+
+    if (data.type === "loaded") {
+      hostLoaded = true;
+      if (appCode !== null && !started) startApp();
+    } else if (data.type === "status") {
+      if (appState === "loading") setAppState("loading", data.text);
+    } else if (data.type === "ready") {
+      setAppState("ready", "Ready");
+      // A button pressed, or code run, while it was starting
+      if (appCode !== null && appCode !== kernelCode) sendRun(appCode, true);
+    } else if (data.type === "failed") {
+      clearRequest();
+      setAppState("failed", "Failed: " + data.text);
+      console.warn("stlite-popup: " + data.text);
+    } else if (data.type === "done") {
+      if (late && late.id === data.id && !request && appState === "failed") {
+        // It was only slow: the app is fine after all
+        late = null;
+        if (data.error) return;
+        stuck = false;
+        for (const name of importsOf(kernelCode)) imported.add(name);
+        setAppState("ready", "Ready");
+        return;
+      }
+      if (!request || request.id !== data.id) return;
+      const code = request.code;
+      clearRequest();
+      if (data.error) {
+        // The rerun request itself failed, so start a new Python instead
+        console.warn("stlite-popup: could not rerun the app, restarting it: " + data.error);
+        restartApp();
+      } else {
+        for (const name of importsOf(code)) imported.add(name);
+        setAppState("ready", "Ready");
+      }
+    } else if (data.type === "escape") {
+      close();
+    }
+  }
+
+  function setAppState(state, text) {
+    appState = state;
+    appStatusText = text;
+    if (!ui) return;
+    const shown = state === "busy" ? "loading" : state;
+    ui.status.className = "sp-status is-" + shown;
+    ui.status.textContent = text;
+    ui.loading.hidden = !(state === "starting" || state === "loading");
+    ui.loadingText.textContent = text;
+  }
+
+  // ---- Editor -------------------------------------------------------------
+
+  function textareaEditor(parent) {
+    const area = el("textarea", "sp-textarea");
+    area.spellcheck = false;
+    area.setAttribute("aria-label", "App code");
+    parent.appendChild(area);
+
+    area.addEventListener("input", () => onEdit(area.value));
+    area.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+        event.preventDefault();
+        runFromEditor();
+      } else if (event.key === "Tab" && !event.shiftKey) {
+        event.preventDefault();
+        area.setRangeText("    ", area.selectionStart, area.selectionEnd, "end");
+        onEdit(area.value);
+      }
+    });
+
+    return {
+      getValue: () => area.value,
+      setValue: (text) => {
+        area.value = text;
+      },
+      focus: () => area.focus()
+    };
+  }
+
+  // The look comes from the --sp-* variables in stlite-popup.css
+  function editorTheme(cm) {
+    const v = (name) => "var(--sp-" + name + ")";
+    const theme = cm.EditorView.theme({
+      "&": { color: v("editor-text"), backgroundColor: v("editor-bg") },
+      "&.cm-focused": { outline: "none" },
+      ".cm-content": { caretColor: v("caret") },
+      ".cm-cursor, .cm-dropCursor": { borderLeftColor: v("caret") },
+      "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+        { backgroundColor: v("selection") },
+      ".cm-activeLine": { backgroundColor: "#6699ff0b" },
+      ".cm-selectionMatch": { backgroundColor: "#aafe661a" },
+      ".cm-searchMatch": { backgroundColor: "#72a1ff59", outline: "1px solid #457dff" },
+      ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "#6199ff2f" },
+      "&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket": { backgroundColor: "#bad0f847" },
+      ".cm-gutters": { backgroundColor: v("editor-bg"), color: v("gutter-text"), border: "none" },
+      ".cm-activeLineGutter": { backgroundColor: v("highlight") },
+      ".cm-foldPlaceholder": { backgroundColor: "transparent", border: "none", color: v("gutter-text") },
+      ".cm-tooltip": { border: "none", backgroundColor: v("tooltip-bg"), color: v("text") },
+      ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: v("highlight"), color: v("editor-text") },
+      ".cm-panels": { backgroundColor: v("editor-panel"), color: v("editor-text") },
+      ".cm-panels.cm-panels-top": { borderBottom: "1px solid " + v("border") },
+      ".cm-panels.cm-panels-bottom": { borderTop: "1px solid " + v("border") },
+      ".cm-textfield": { backgroundColor: v("bg"), color: v("text"), border: "1px solid " + v("border") },
+      ".cm-button, .cm-button:active": {
+        backgroundImage: "none",
+        backgroundColor: v("button-bg"),
+        color: v("button-text"),
+        border: "1px solid " + v("button-border")
+      },
+      ".cm-panel button[name=close]": { color: v("editor-text") }
+    });
+
+    const t = cm.tags;
+    const highlighting = cm.HighlightStyle.define([
+      { tag: t.keyword, color: v("syntax-keyword") },
+      { tag: [t.name, t.deleted, t.character, t.propertyName, t.macroName], color: v("syntax-name") },
+      { tag: [t.function(t.variableName), t.labelName], color: v("syntax-function") },
+      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: v("syntax-constant") },
+      { tag: [t.definition(t.name), t.separator], color: v("editor-text") },
+      { tag: t.number, color: v("syntax-number") },
+      { tag: [t.typeName, t.className, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: v("syntax-type") },
+      { tag: [t.operator, t.operatorKeyword, t.url, t.escape, t.regexp, t.link, t.special(t.string)], color: v("syntax-operator") },
+      { tag: [t.meta, t.comment], color: v("syntax-comment") },
+      { tag: [t.atom, t.bool, t.special(t.variableName)], color: v("syntax-constant") },
+      { tag: [t.processingInstruction, t.string, t.inserted], color: v("syntax-string") },
+      { tag: t.invalid, color: v("syntax-invalid") }
+    ]);
+
+    return [theme, cm.syntaxHighlighting(highlighting)];
+  }
+
+  function codeMirrorEditor(parent, cm) {
+    const extensions = [
+      cm.Prec.highest(
+        cm.keymap.of([
+          { key: "Mod-Enter", run: () => (runFromEditor(), true) },
+          { key: "Shift-Enter", run: () => (runFromEditor(), true) }
+        ])
+      ),
+      cm.basicSetup,
+      cm.keymap.of([cm.indentWithTab]),
+      cm.indentUnit.of("    "),
+      cm.python(),
+      editorTheme(cm),
+      // The code has less than half the window, so long lines wrap
+      cm.EditorView.lineWrapping,
+      cm.EditorView.contentAttributes.of({ "aria-label": "App code" }),
+      cm.EditorView.updateListener.of((update) => {
+        if (update.docChanged) onEdit(update.state.doc.toString());
+      })
+    ];
+
+    const newState = (doc) => cm.EditorState.create({ doc, extensions });
+    const instance = new cm.EditorView({ state: newState(""), parent });
+
+    return {
+      getValue: () => instance.state.doc.toString(),
+      // A new state, so that undo can't bring back another button's code
+      setValue: (text) => instance.setState(newState(text)),
+      focus: () => instance.focus()
+    };
+  }
+
+  function makeEditor(parent) {
+    const cm = window.StlitePopupCodeMirror;
+    if (cm) {
+      try {
+        return codeMirrorEditor(parent, cm);
+      } catch (err) {
+        console.warn("stlite-popup: using a plain editor, CodeMirror did not start", err);
+      }
+    }
+    return textareaEditor(parent);
+  }
+
+  function onEdit(value) {
+    if (active) active.code = value;
+  }
+
+  function runFromEditor() {
+    if (!active || !editor) return;
+    active.code = editor.getValue();
+    appSnippet = active.id;
+    showApp(active.code, false);
+  }
+
+  function focusEditor() {
+    if (editor && isOpen && editing) editor.focus();
+  }
+
+  // ---- The window ---------------------------------------------------------
+
+  function setFontSize(size) {
+    config.fontSize = Math.min(40, Math.max(10, size));
+    ui.root.style.setProperty("--sp-font-size", config.fontSize + "px");
+  }
+
+  function changeFontSize(step) {
+    setFontSize(config.fontSize + step);
+    remember(FONT_KEY, config.fontSize);
+  }
+
+  function setZoom(value) {
+    zoom = Math.round(Math.min(3, Math.max(0.5, value)) * 100) / 100;
+    ui.zoom.textContent = Math.round(zoom * 100) + "%";
+    post("zoom", { value: zoom });
+    updateNarrowHint();
+  }
+
+  function changeZoom(step) {
+    setZoom(zoom + step);
+    remember(ZOOM_KEY, zoom);
+  }
+
+  function setEditing(value) {
+    editing = value;
+    ui.root.classList.toggle("is-editing", editing);
+    ui.edit.setAttribute("aria-pressed", String(editing));
+    ui.edit.textContent = editing ? "Hide code" : "Edit code";
+    updateNarrowHint();
+    if (editing) setTimeout(focusEditor, 0);
+  }
+
+  // The app's own width, as Streamlit sees it
+  function updateNarrowHint() {
+    if (!ui) return;
+    const width = ui.app.clientWidth / zoom;
+    ui.narrow.hidden = !(editing && width > 0 && width < NARROW_APP);
+  }
+
+  function build() {
+    if (ui) return;
+
+    const root = el("div", "stlite-popup is-closed");
+    root.inert = true;
+    const panel = el("div", "sp-panel");
+    panel.tabIndex = -1;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", "Streamlit app");
+
+    const header = el("div", "sp-header");
+    const title = el("span", "sp-title");
+    const status = el("span", "sp-status");
+    status.setAttribute("role", "status");
+    const edit = button("Edit code", "Show the app's code, to change it and run it again", () => setEditing(!editing), "sp-button sp-edit");
+    const zoomLabel = el("span", "sp-zoom");
+    header.append(
+      title,
+      status,
+      el("span", "sp-spacer"),
+      edit,
+      button("Restart app", "Run the app again from the start, with every widget back to its default", () => {
+        if (appCode !== null) restartFresh();
+      }),
+      button("Reset to original", "Put back this slide's code, and restart the app", () => resetSnippet()),
+      button("−", "Zoom the app out", () => changeZoom(-0.1), "sp-button sp-small"),
+      zoomLabel,
+      button("+", "Zoom the app in", () => changeZoom(0.1), "sp-button sp-small"),
+      button("✕", "Close (Esc)", close, "sp-button sp-close")
+    );
+
+    const body = el("div", "sp-body");
+
+    const drawer = el("div", "sp-drawer");
+    const toolbar = el("div", "sp-toolbar");
+    toolbar.append(
+      button("▶ Run app", "Run the changed code (Ctrl+Enter or Shift+Enter)", () => {
+        runFromEditor();
+        focusEditor();
+      }, "sp-button sp-run-button"),
+      el("span", "sp-hint", "Ctrl+Enter"),
+      el("span", "sp-spacer"),
+      button("A−", "Smaller code", () => changeFontSize(-2), "sp-button sp-small"),
+      button("A+", "Larger code", () => changeFontSize(2), "sp-button sp-small")
+    );
+    const editorHost = el("div", "sp-editor");
+    const narrow = el("div", "sp-narrow", "The app is narrow, so Streamlit puts columns one under another. Hide the code to see the full layout.");
+    narrow.hidden = true;
+    drawer.append(toolbar, editorHost, narrow);
+
+    const app = el("div", "sp-app");
+    const loading = el("div", "sp-loading");
+    const loadingText = el("div", "sp-loading-text");
+    loading.append(el("div", "sp-spinner"), loadingText, el("div", "sp-loading-note", "The first app takes a little while to start: Python and its packages are downloading."));
+    app.append(loading);
+
+    body.append(drawer, app);
+    panel.append(header, body);
+    root.appendChild(panel);
+    document.body.appendChild(root);
+
+    ui = { root, panel, title, status, edit, zoom: zoomLabel, app, loading, loadingText, narrow, editorHost };
+
+    // Caught on the way down, ahead of CodeMirror, which may keep Esc for a
+    // completion or search on screen
+    root.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape" || root.querySelector(".cm-tooltip-autocomplete, .cm-search")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      },
+      true
+    );
+
+    // Keys, wheel and swipes inside the window must not reach the deck
+    for (const type of ["keydown", "keyup", "keypress", "wheel", "touchstart", "touchmove", "touchend", "pointerdown", "pointerup"]) {
+      root.addEventListener(type, (event) => event.stopPropagation(), { passive: type !== "keydown" });
+    }
+    root.addEventListener("click", (event) => {
+      if (event.target === root) close();
+    });
+
+    new ResizeObserver(updateNarrowHint).observe(app);
+
+    const size = recall(FONT_KEY);
+    setFontSize(isNaN(size) ? config.fontSize : size);
+    const savedZoom = recall(ZOOM_KEY);
+    setZoom(isNaN(savedZoom) ? zoom : savedZoom);
+    setAppState(appState, appStatusText || "Not started");
+
+    editor = makeEditor(editorHost);
+  }
+
+  function restartFresh() {
+    if (stuck || appState === "failed") restartApp();
+    else if (appState === "ready" || appState === "busy") sendRun(appCode, true);
+  }
+
+  function resetSnippet() {
+    if (!active) return;
+    active.code = active.original;
+    editor.setValue(active.code);
+    appSnippet = active.id;
+    showApp(active.code, true);
+    focusEditor();
+  }
+
+  // Keys pressed while focus has strayed outside the window
+  function strayKeys(event) {
+    if (ui.root.contains(event.target)) return;
+    event.stopImmediatePropagation();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+    }
+  }
+
+  function open(item, title) {
+    build();
+    active = item;
+    ui.title.textContent = title;
+    editor.setValue(item.code);
+
+    if (!isOpen) {
+      isOpen = true;
+      previousFocus = document.activeElement;
+      previousKeyboard = deck.getConfig().keyboard;
+      deck.configure({ keyboard: false });
+      window.addEventListener("keydown", strayKeys, true);
+      ui.root.inert = false;
+      ui.root.classList.remove("is-closed");
+    }
+
+    // The app keeps running between opens, so only change it for another button
+    if (appSnippet !== item.id || !started) {
+      appSnippet = item.id;
+      showApp(item.code, true);
+    }
+
+    updateNarrowHint();
+    setTimeout(() => (editing ? focusEditor() : ui.panel.focus()), 0);
+  }
+
+  function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    ui.root.classList.add("is-closed");
+    ui.root.inert = true;
+    window.removeEventListener("keydown", strayKeys, true);
+    deck.configure({ keyboard: previousKeyboard });
+    if (document.activeElement && ui.root.contains(document.activeElement)) document.activeElement.blur();
+    if (previousFocus && previousFocus !== document.body && previousFocus.isConnected) {
+      // Not back onto a button: Space would press it instead of advancing
+      if (previousFocus.tagName !== "BUTTON") previousFocus.focus();
+      else previousFocus.blur();
+    }
+    window.focus();
+  }
+
+  function openSnippet(trigger) {
+    const item = snippet(trigger.getAttribute("data-snippet"));
+    if (!item) return;
+    const slide = trigger.closest("section");
+    const heading = slide && slide.querySelector("h1, h2, h3");
+    const name = heading ? heading.textContent.trim() : "";
+    trigger.blur();
+    open(item, item.title || (name ? "Try it: " + name : "Try it"));
+  }
+
+  // ---- Wiring into Reveal -------------------------------------------------
+
+  function init() {
+    const search = window.location.search;
+    const printing =
+      (typeof deck.isPrintView === "function" && deck.isPrintView()) || /print-pdf|view=print/i.test(search);
+    // The speaker view's slide previews load the deck with `?receiver`
+    if (printing || /receiver/i.test(search)) return;
+
+    window.addEventListener("message", onHostMessage);
+    document.addEventListener("click", (event) => {
+      const trigger = event.target.closest && event.target.closest(".stlite-popup-try");
+      if (trigger) openSnippet(trigger);
+    });
+
+    if (config.preload) {
+      // Starts with the page's first app, so that the packages its imports
+      // need are loaded while starting rather than on the first rerun
+      const warm = () => {
+        if (frame) return;
+        const first = document.querySelector(".stlite-popup-try[data-snippet]");
+        const found = first && snippet(first.dataset.snippet);
+        showApp(found ? found.code : BLANK_APP, true);
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 3000 });
+      else setTimeout(warm, 1000);
+    }
+  }
+
+  function start() {
+    deck = window.Reveal;
+    if (!deck) return;
+    if (deck.isReady && deck.isReady()) init();
+    else deck.on("ready", init);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();

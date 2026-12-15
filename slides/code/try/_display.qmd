@@ -1,0 +1,20 @@
+<!-- The full app at this point in the session, for the slide's "Try it" button
+     (bergam0t/stlite-popup). Include paths are relative to slides.qmd. -->
+
+::: {.try-app}
+```{.python .stlite-try}
+{{< include code/simple/app_header.py >}}
+
+{{< include code/simple/input_iat.py >}}
+
+{{< include code/simple/input_consultation.py >}}
+
+{{< include code/simple/input_nurses.py >}}
+
+{{< include code/simple/input_cost.py >}}
+
+{{< include code/simple/input_sim.py >}}
+
+{{< include code/simple/run_button_print.py >}}
+```
+:::

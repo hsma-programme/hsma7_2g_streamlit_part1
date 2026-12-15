@@ -12,10 +12,15 @@ filters:
   - bergam0t/code-line-style
   - bergam0t/fragment-toggle
   - bergam0t/pyodide-popup
+  - bergam0t/stlite-popup
 stlite:
   lazy: true          # false: load every app as soon as the page loads (the upstream behaviour)
   preload-ahead: 3    # start an app this many slides before its own slide
   keep-behind: 0
+stlite-popup:         # "Try it" buttons that open the app at each stage (code/try/)
+  requirements: [simpy==4.1.2, sim-tools==1.3.0]
+  files: [code/model.py]   # mounted beside the app as model.py
+  preload: idle            # start Python in the background once the deck has loaded
 
 ---
 
@@ -1208,6 +1213,8 @@ Changing an input reruns the script, but we only want to run the simulation when
 {{< include code/simple/run_button.py >}}
 ```
 
+{{< include code/try/_run_button.qmd >}}
+
 
 
 
@@ -1218,6 +1225,8 @@ Previously we printed results to the terminal. We can display similar text in ou
 ```{.python code-line-numbers="15-37"}
 {{< include code/simple/run_button_print.py >}}
 ```
+
+{{< include code/try/_display.qmd >}}
 
 
 
@@ -1230,6 +1239,8 @@ Various plotting libraries are supported. For example, using plotly, you create 
 {{< include code/simple/run_button_print_chart.py >}}
 ```
 
+{{< include code/try/_charts.qmd >}}
+
 
 
 
@@ -1240,6 +1251,8 @@ We can create interactive tables with `st.dataframe()` or static tables with `st
 ```{.python code-line-numbers="44-54"}
 {{< include code/simple/run_button_print_chart_df.py >}}
 ```
+
+{{< include code/try/_dataframes.qmd >}}
 
 
 
@@ -1263,6 +1276,8 @@ Use `st.download_button()` to let users download objects. The object has to be c
 * You want to control the filename and which columns are included.
 
 :::
+
+{{< include code/try/_download.qmd >}}
 
 
 
@@ -1293,6 +1308,8 @@ Indent the code for the elements you want inside the container.
 
 ::::
 
+{{< include code/try/_container.qmd >}}
+
 
 
 
@@ -1308,6 +1325,8 @@ you can explore to adjust your layout. For example:
 * `horizonal_alignment="center"` or `vertical_alignment="center"` to centre items in the container.
 
 Many of the Streamlit elements we introduce today also shave additional settings - see the [Streamlit documentation](https://docs.streamlit.io/develop/api-reference) to find out what else you can customise.
+
+{{< include code/try/_container.qmd >}}
 
 
 
@@ -1340,6 +1359,9 @@ Let's place our consultation length inputs in columns.
 
 ::::
 
+{{< include code/try/_columns.qmd >}}
+
+
 
 
 ## Improving layout: `st.expander`
@@ -1365,6 +1387,8 @@ Let's hide the dataframe with results from individual replications.
 :::
 
 ::::
+
+{{< include code/try/_expander.qmd >}}
 
 
 
@@ -1392,6 +1416,8 @@ Set `size` to adjust the spacing. The default is `"small"`.
 :::
 
 ::::
+
+{{< include code/try/_space.qmd >}}
 
 
 
@@ -1424,6 +1450,8 @@ The updated code is on the right - lets work through it...
 
 ::::
 
+{{< include code/try/_reset.qmd >}}
+
 
 
 
@@ -1453,6 +1481,8 @@ The new `reset_widgets()` function replaces the value of each input in the sessi
 
 ::::
 
+{{< include code/try/_reset.qmd >}}
+
 
 
 
@@ -1479,6 +1509,8 @@ Since we've add `DEFAULTS`, it makes sense to use this when creating each input 
 :::
 
 ::::
+
+{{< include code/try/_reset.qmd >}}
 
 
 
@@ -1508,6 +1540,8 @@ Assign the run button to `run` so you can use it later. For the reset button, se
 :::
 
 ::::
+
+{{< include code/try/_reset.qmd >}}
 
 
 

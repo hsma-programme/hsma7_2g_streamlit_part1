@@ -57,6 +57,28 @@
   filter: brightness(1.15);
 }
 
+/* "Try it" buttons from bergam0t/stlite-popup (code/try/), in the same place,
+   which open the app as it stands at that slide */
+.reveal .slides .try-app .stlite-popup-try-wrap {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 10;
+  margin: 0;
+}
+.reveal .slides .try-app button.stlite-popup-try {
+  padding: 6px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: #ff4b4b;   /* Streamlit red */
+  color: white;
+  font-size: 0.6em;
+}
+.reveal .slides .try-app button.stlite-popup-try:hover {
+  background-color: #ff4b4b;
+  filter: brightness(1.1);
+}
+
 /* ---------------------------------------------------------------------- */
 /* Hover (or focus) a [term]{.code-peek} to show the .code-peek-popup
 /* on the same slide
