@@ -25,6 +25,7 @@
 local defaults = {
   autoplay = false,
   emphasis = true,
+  ["emphasis-lasts"] = "step",
   speed = 35,
   pause = 1500,
   ["typed-bold"] = false,
@@ -37,7 +38,7 @@ local defaults = {
   ["fit-align"] = "left"
 }
 
-local string_options = { "typed-color", "typed-highlight", "typed-css", "typed-scope", "typed-lasts", "fit-align" }
+local string_options = { "emphasis-lasts", "typed-color", "typed-highlight", "typed-css", "typed-scope", "typed-lasts", "fit-align" }
 
 local default_highlight = "rgba(255, 213, 0, 0.35)"
 
@@ -172,7 +173,8 @@ local function typed_scope(value)
   return "chars"
 end
 
-local function typed_lasts(value)
+-- typed-lasts and emphasis-lasts: how long the typed style or the emphasis stays
+local function lasts_option(name, value)
   if value == "step" or value == "typing" or value == "always" then
     return value
   end
@@ -182,7 +184,7 @@ local function typed_lasts(value)
     return tostring(ms)
   end
 
-  quarto.log.warning("code-typewriter: typed-lasts should be 'step', 'typing', 'always' or a number of milliseconds, not '" .. value .. "'")
+  quarto.log.warning("code-typewriter: " .. name .. " should be 'step', 'typing', 'always' or a number of milliseconds, not '" .. value .. "'")
   return "step"
 end
 
@@ -272,13 +274,14 @@ local function code_typewriter(el)
 
   quarto.doc.add_html_dependency({
     name = "code-typewriter",
-    version = "0.6.0",
+    version = "0.7.0",
     scripts = { { path = "code-typewriter.js", afterBody = true } },
     stylesheets = { "code-typewriter.css" }
   })
 
   local autoplay = bool_option(el, "autoplay")
   local emphasis = bool_option(el, "emphasis")
+  local emphasis_lasts = lasts_option("emphasis-lasts", string_option(el, "emphasis-lasts"))
   local speed = number_option(el, "speed")
   local pause = number_option(el, "pause")
   local style = typed_style(
@@ -288,7 +291,7 @@ local function code_typewriter(el)
     string_option(el, "typed-css")
   )
   local scope = typed_scope(string_option(el, "typed-scope"))
-  local lasts = typed_lasts(string_option(el, "typed-lasts"))
+  local lasts = lasts_option("typed-lasts", string_option(el, "typed-lasts"))
   local fit = bool_option(el, "fit-width")
   local align = fit_align(string_option(el, "fit-align"))
   local fragment_index = tonumber(el.attributes["fragment-index"] or "")
@@ -351,6 +354,7 @@ local function code_typewriter(el)
   el.content = content
   el.attributes["data-ct-autoplay"] = tostring(autoplay)
   el.attributes["data-ct-emphasis"] = tostring(emphasis)
+  el.attributes["data-ct-emphasis-lasts"] = emphasis_lasts
   el.attributes["data-ct-speed"] = tostring(speed)
   el.attributes["data-ct-pause"] = tostring(pause)
   el.attributes["data-ct-typed-style"] = style

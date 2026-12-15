@@ -239,6 +239,27 @@
     return edits;
   }
 
+  // The lines of the target version that stay emphasised once it's finished:
+  // those it changed, and, if `earlier` is the set for the version before,
+  // those still bright from then
+  function litLines(edits, changed, earlier) {
+    const lit = new Set(changed);
+    if (earlier) {
+      edits.forEach((e) => {
+        if (e.type !== "ins" && e.type !== "del" && earlier.has(e.a)) lit.add(e.b);
+      });
+    }
+    return lit;
+  }
+
+  // typed-lasts and emphasis-lasts: "step", "typing", "always", or
+  // milliseconds until it fades
+  function parseLasts(value) {
+    const ms = Number(value);
+    if (value === "typing" || value === "always") return value;
+    return value && Number.isFinite(ms) ? ms : "step";
+  }
+
   // ---- One animated block -------------------------------------------------
 
   class Typewriter {
@@ -246,17 +267,12 @@
       this.el = container;
       this.autoplay = container.dataset.ctAutoplay === "true";
       this.emphasis = container.dataset.ctEmphasis !== "false";
+      this.emphasisLasts = parseLasts(container.dataset.ctEmphasisLasts);
       this.speed = Number(container.dataset.ctSpeed) || 35;
       this.pause = Number(container.dataset.ctPause) || 0;
       this.typedStyle = container.dataset.ctTypedStyle || "";
       this.typedScope = container.dataset.ctTypedScope === "line" ? "line" : "chars";
-      // "step", "typing", "always", or milliseconds until the style fades
-      const lasts = container.dataset.ctTypedLasts;
-      const ms = Number(lasts);
-      this.typedLasts =
-        lasts === "typing" || lasts === "always"
-          ? lasts
-          : lasts && Number.isFinite(ms) ? ms : "step";
+      this.typedLasts = parseLasts(container.dataset.ctTypedLasts);
 
       const versionEls = Array.from(container.querySelectorAll(".ct-version"));
       this.versions = versionEls.map((v) =>
@@ -273,15 +289,18 @@
 
       this.steps = Array.from(container.querySelectorAll(".ct-step"));
       this.edits = [];
-      this.changed = [new Set()];
+      // The lines each version emphasises once it's finished
+      this.lit = [new Set()];
       this.typed = [new Map()];
       for (let i = 1; i < this.versions.length; i++) {
         const from = this.versions[i - 1];
         const to = this.versions[i];
         const edits = planEdits(from, to);
         const made = edits.filter((e) => e.type === "mod" || e.type === "ins");
+        const changed = new Set(made.map((e) => e.b));
         this.edits.push(edits);
-        this.changed.push(new Set(made.map((e) => e.b)));
+        const wasLit = this.emphasisLasts === "always" ? this.lit[i - 1] : null;
+        this.lit.push(litLines(edits, changed, wasLit));
         const earlier = this.typedLasts === "always" ? this.typed[i - 1] : null;
         this.typed.push(typedLines(edits, from, to, this.typedScope, earlier));
       }
@@ -386,20 +405,33 @@
       }, this.typedLasts);
     }
 
+    // With emphasis-lasts set to a time, bring every line back to full
+    // strength after it. Any later render stops a pending fade
+    scheduleUndim() {
+      if (typeof this.emphasisLasts !== "number") return;
+      const token = this.fadeToken;
+      setTimeout(() => {
+        if (token !== this.fadeToken) return;
+        this.code.classList.remove("has-line-highlights");
+      }, this.emphasisLasts);
+    }
+
     // `marked` shows what the version changed (emphasis and the typed-code
-    // style); `fade` lets the style fade, if it's set to. A style that's set
-    // to last always shows either way
+    // style); `fade` lets the style and emphasis fade, if they're set to. A
+    // style or emphasis that's set to last always shows either way
     render(version, marked = true, fade = true) {
       const lines = this.versions[version];
-      const changed = this.changed[version];
-      const emphasise = this.emphasis && marked && changed.size > 0;
+      const keepLit = marked || this.emphasisLasts === "always";
+      const lit = keepLit ? this.lit[version] : new Set();
+      const emphasise =
+        this.emphasis && this.emphasisLasts !== "typing" && lit.size > 0;
 
       const parts = lines.map((line, i) => {
         const n = i + 1;
         const anchor = this.anchors
           ? '<a href="" aria-label="' + n + '"></a>'
           : "";
-        const cls = emphasise && changed.has(i) ? ' class="highlight-line"' : "";
+        const cls = emphasise && lit.has(i) ? ' class="highlight-line"' : "";
         return '<span id="' + this.idPrefix + "-" + n + '"' + cls + ">" + anchor + line.html + "</span>";
       });
 
@@ -410,6 +442,7 @@
       this.showCaption(version);
 
       this.fadeToken++;
+      if (emphasise && marked && fade) this.scheduleUndim();
       if (marked || this.typedLasts === "always") {
         const spans = lineSpans(this.code);
         this.typed[version].forEach((ranges, i) => this.markLine(spans[i], ranges));
