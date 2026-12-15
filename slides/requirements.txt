@@ -1,3 +1,5 @@
+# This is the environment used to build the slides & GitHub pages site
+
 simpy==4.1.2
 numpy==2.5.3
 pandas==3.0.6
