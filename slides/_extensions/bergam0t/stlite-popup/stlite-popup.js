@@ -8,6 +8,9 @@
 // Changed code is written over app.py and Streamlit asked to run it again, as it
 // does when a file is saved with runOnSave, so the widgets keep their values.
 // Opening another button's app, or Restart app, also clears the session state.
+//
+// The scratchpad is one more app, opened with a key or from the Tools menu,
+// whose code is kept in the browser between visits.
 
 (function () {
   "use strict";
@@ -17,15 +20,36 @@
     requirements: [],
     files: [],
     preload: false,
+    key: "t",
+    menu: true,
     fontSize: 18,
     appZoom: 1
   };
   const config = Object.assign({}, defaults, window.StlitePopupConfig || {});
 
+  if (!/^[a-z0-9]$/i.test(config.key)) {
+    console.warn("stlite-popup: key must be a letter or digit, using 't'");
+    config.key = "t";
+  }
+  const KEY_LABEL = config.key.toUpperCase();
+
   const CHANNEL = "stlite-popup";
   const STORAGE_KEY = "stlite-popup:" + window.location.pathname;
   const FONT_KEY = STORAGE_KEY + ":font-size";
   const ZOOM_KEY = STORAGE_KEY + ":zoom";
+  const SCRATCH_KEY = STORAGE_KEY + ":scratchpad";
+  const SCRATCH_ID = "scratch";
+  const SCRATCH_TITLE = "Streamlit scratchpad";
+  // What a new scratchpad holds
+  const SCRATCH_START = [
+    "import streamlit as st",
+    "",
+    'st.title("Scratchpad")',
+    "",
+    'name = st.text_input("Your name", "world")',
+    'st.write(f"Hello, {name}!")',
+    ""
+  ].join("\n");
   // An app with no code of its own, for starting stlite before any button is used
   const BLANK_APP = "import streamlit as st\n";
   // Asking Streamlit to rerun returns at once. One that hasn't is stuck behind
@@ -230,6 +254,42 @@ def _stlite_popup_rerun(fresh):
       snippets.set(id, found);
     }
     return found;
+  }
+
+  function scratchPad() {
+    let found = snippets.get(SCRATCH_ID);
+    if (!found) {
+      let saved = null;
+      try {
+        saved = window.localStorage.getItem(SCRATCH_KEY);
+      } catch (err) {
+        /* storage unavailable: start afresh */
+      }
+      found = { id: SCRATCH_ID, original: SCRATCH_START, code: saved === null ? SCRATCH_START : saved, title: SCRATCH_TITLE };
+      snippets.set(SCRATCH_ID, found);
+    }
+    return found;
+  }
+
+  // ---- Remembering the scratchpad -----------------------------------------
+
+  let saveTimer = null;
+
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveScratchpad, 400);
+  }
+
+  function saveScratchpad() {
+    clearTimeout(saveTimer);
+    const pad = snippets.get(SCRATCH_ID);
+    if (!pad) return;
+    try {
+      if (pad.code === SCRATCH_START) window.localStorage.removeItem(SCRATCH_KEY);
+      else window.localStorage.setItem(SCRATCH_KEY, pad.code);
+    } catch (err) {
+      /* storage unavailable or full */
+    }
   }
 
   // ---- Helpers ------------------------------------------------------------
@@ -538,7 +598,9 @@ def _stlite_popup_rerun(fresh):
   }
 
   function onEdit(value) {
-    if (active) active.code = value;
+    if (!active) return;
+    active.code = value;
+    if (active.id === SCRATCH_ID) saveSoon();
   }
 
   function runFromEditor() {
@@ -609,6 +671,7 @@ def _stlite_popup_rerun(fresh):
     status.setAttribute("role", "status");
     const edit = button("Edit code", "Show the app's code, to change it and run it again", () => setEditing(!editing), "sp-button sp-edit");
     const zoomLabel = el("span", "sp-zoom");
+    const reset = button("Reset to original", "", () => resetSnippet());
     header.append(
       title,
       status,
@@ -617,7 +680,7 @@ def _stlite_popup_rerun(fresh):
       button("Restart app", "Run the app again from the start, with every widget back to its default", () => {
         if (appCode !== null) restartFresh();
       }),
-      button("Reset to original", "Put back this slide's code, and restart the app", () => resetSnippet()),
+      reset,
       button("−", "Zoom the app out", () => changeZoom(-0.1), "sp-button sp-small"),
       zoomLabel,
       button("+", "Zoom the app in", () => changeZoom(0.1), "sp-button sp-small"),
@@ -654,7 +717,7 @@ def _stlite_popup_rerun(fresh):
     root.appendChild(panel);
     document.body.appendChild(root);
 
-    ui = { root, panel, title, status, edit, zoom: zoomLabel, app, loading, loadingText, narrow, editorHost };
+    ui = { root, panel, title, status, edit, reset, zoom: zoomLabel, app, loading, loadingText, narrow, editorHost };
 
     // Caught on the way down, ahead of CodeMirror, which may keep Esc for a
     // completion or search on screen
@@ -697,6 +760,7 @@ def _stlite_popup_rerun(fresh):
     if (!active) return;
     active.code = active.original;
     editor.setValue(active.code);
+    if (active.id === SCRATCH_ID) saveScratchpad();
     appSnippet = active.id;
     showApp(active.code, true);
     focusEditor();
@@ -717,6 +781,12 @@ def _stlite_popup_rerun(fresh):
     active = item;
     ui.title.textContent = title;
     editor.setValue(item.code);
+    const scratch = item.id === SCRATCH_ID;
+    ui.root.classList.toggle("is-scratchpad", scratch);
+    ui.reset.textContent = scratch ? "Start again" : "Reset to original";
+    ui.reset.title = scratch
+      ? "Replace the scratchpad's code with the starting example, and restart the app"
+      : "Put back this slide's code, and restart the app";
 
     if (!isOpen) {
       isOpen = true;
@@ -752,6 +822,14 @@ def _stlite_popup_rerun(fresh):
       else previousFocus.blur();
     }
     window.focus();
+    if (snippets.has(SCRATCH_ID)) saveScratchpad();
+  }
+
+  // The scratchpad is for writing code, so it opens with the code showing
+  function openScratchpad() {
+    build();
+    if (!editing) setEditing(true);
+    open(scratchPad(), SCRATCH_TITLE);
   }
 
   function openSnippet(trigger) {
@@ -762,6 +840,56 @@ def _stlite_popup_rerun(fresh):
     const name = heading ? heading.textContent.trim() : "";
     trigger.blur();
     open(item, item.title || (name ? "Try it: " + name : "Try it"));
+  }
+
+  // ---- Ways in to the scratchpad ------------------------------------------
+
+  // Quarto builds the Tools panel from its menu config: a list of
+  // `li.slide-tool-item[data-item]`, each holding an <a> with a click handler
+  function addMenuItem(toolsList) {
+    const items = Array.from(toolsList.querySelectorAll("li[data-item]"));
+    const next = items.reduce((max, li) => Math.max(max, parseInt(li.getAttribute("data-item"), 10) || 0), -1) + 1;
+
+    const li = el("li", "slide-tool-item stlite-popup-item");
+    li.setAttribute("data-item", String(next));
+
+    const link = el("a");
+    link.href = "#";
+    link.append(el("kbd", null, config.key), " " + SCRATCH_TITLE);
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const menu = deck.getPlugin && deck.getPlugin("menu");
+      if (menu && typeof menu.closeMenu === "function") menu.closeMenu();
+      // After the menu has restored the keyboard setting
+      setTimeout(openScratchpad, 0);
+    });
+
+    li.appendChild(link);
+    toolsList.appendChild(li);
+  }
+
+  function findToolsList() {
+    const tool = document.querySelector(".slide-menu .slide-tool-item");
+    return tool ? tool.closest("ul") : null;
+  }
+
+  // The menu plugin may build its panels after Reveal is ready
+  function whenMenuReady() {
+    const list = findToolsList();
+    if (list) {
+      addMenuItem(list);
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      const found = findToolsList();
+      if (found) {
+        observer.disconnect();
+        clearTimeout(giveUp);
+        addMenuItem(found);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const giveUp = setTimeout(() => observer.disconnect(), 10000);
   }
 
   // ---- Wiring into Reveal -------------------------------------------------
@@ -777,6 +905,12 @@ def _stlite_popup_rerun(fresh):
     document.addEventListener("click", (event) => {
       const trigger = event.target.closest && event.target.closest(".stlite-popup-try");
       if (trigger) openSnippet(trigger);
+    });
+
+    deck.addKeyBinding({ keyCode: KEY_LABEL.charCodeAt(0), key: KEY_LABEL, description: SCRATCH_TITLE }, openScratchpad);
+    if (config.menu) whenMenuReady();
+    window.addEventListener("pagehide", () => {
+      if (snippets.has(SCRATCH_ID)) saveScratchpad();
     });
 
     if (config.preload) {

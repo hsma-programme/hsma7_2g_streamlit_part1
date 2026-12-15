@@ -14,6 +14,8 @@
 --     requirements: [simpy]     # installed when stlite first starts
 --     files: [code/model.py]    # put beside the app, so `import model` works
 --     preload: false            # idle: start stlite once the deck is ready
+--     key: "t"                  # opens the Streamlit scratchpad (letter or digit)
+--     menu: true                # add the scratchpad to the Tools menu
 --     font-size: 18             # the code editor's, in px
 --     app-zoom: 1               # scale the app, for example 1.25 on a projector
 --
@@ -37,6 +39,9 @@
 -- The slide shows only the button, unless the block has show-code="true". The
 -- window's title is "Try it: " and the slide's heading, unless `title` is given.
 --
+-- The scratchpad is an app of your own, opened with the key or from the Tools
+-- menu. Its code is kept in the browser.
+--
 -- The work is done in the browser by stlite-popup.js; this filter only adds the
 -- script, passes the options and files to it, and turns blocks into buttons.
 
@@ -45,6 +50,8 @@ local options = {
   requirements = {},
   files = {},
   preload = false,
+  key = "t",
+  menu = true,
   fontSize = 18,
   appZoom = 1
 }
@@ -181,6 +188,21 @@ local function read_options(meta)
     options.preload = value == true or value == "true" or value == "idle"
   end
 
+  if given["key"] ~= nil then
+    local key = pandoc.utils.stringify(given["key"])
+    -- A single letter or digit: Reveal binds keys by key code, and other
+    -- characters don't map to one reliably across keyboard layouts
+    if key:match("^%w$") then
+      options.key = key:lower()
+    else
+      warn("key must be a single letter or digit, keeping '" .. options.key .. "'")
+    end
+  end
+
+  if given["menu"] ~= nil then
+    options.menu = is_true(given["menu"])
+  end
+
   if given["font-size"] ~= nil then
     local size = tonumber((pandoc.utils.stringify(given["font-size"]):gsub("px$", "")))
     if size then
@@ -273,6 +295,8 @@ local function setup(meta)
   local config = {
     stliteVersion = options.stliteVersion,
     preload = options.preload,
+    key = options.key,
+    menu = options.menu,
     fontSize = options.fontSize,
     appZoom = options.appZoom
   }
