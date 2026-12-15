@@ -2,11 +2,29 @@
 
 ## Information for students
 
+### Link to materials
+
 **You can view the slides and apps for this module at: https://hsma-programme.github.io/hsma7_2g_streamlit_part1**
 
-If you are having trouble completing the exercises locally, you can work on them via GitHub codespaces. When you open codespaces, it should have installed Python 3.14 and the packages required for the HSMA `des` environment.
+### GitHub codespaces
+
+If you are having trouble completing the exercises on your own machine, you can work on them via GitHub codespaces in the browser.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&repo=1445863043&skip_quickstart=true&ref=main)
+
+When you open codespaces, it should have installed Python 3.14 and the packages required for the HSMA `des` environment. You can confirm this has set-up correctly by running `python --version` and `pip list` from terminal and checking the list of installed packages.
+
+**Viewing the streamlit app:** When running a streamlit app, you will see a message similar to:
+
+```
+  You can now view your Streamlit app in your browser.
+
+  Local URL: http://localhost:8501
+  Network URL: http://10.0.3.74:8501
+  External URL: http://172.166.151.121:8501
+```
+
+However, on codespaces, you need to use the forwarded port. This should appear in a pop-up, but if not, click on the "Ports" tab. There, you should see a port and a forwarded addresses. Open the forwarded address to view your app.
 
 ![](slides/template/banner_hq.png)
 
