@@ -1579,7 +1579,7 @@ Callbacks are not unique to buttons. Most input widgets accept an `on_change` ar
 ```
 
 ::: {style='font-size: 50%;'}
-<a href="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/singlepage/" target="_blank">View app in new tab</a> or <a href="https://hsma-des-simple.streamlit.app/" target="_blank"> open app in Streamlit community cloud]</a>
+<a href="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/singlepage/" target="_blank">View app in new tab</a> or <a href="https://hsma-des-simple.streamlit.app/" target="_blank"> open app in Streamlit community cloud</a>
 
 :::
 
@@ -1703,25 +1703,23 @@ Our homepage is just a simple page with text and images.
 
 {{< include code/try/_home.qmd >}}
 
-## Our app (via Streamlit Community Cloud)
+## [Our app]{style='font-size: 75%;'}
 
 ```{=html}
 <div class="app-frame">
 <button class="app-frame-fs" title="Fullscreen (Esc to exit)" onclick="const f=this.parentElement; if (document.fullscreenElement===f) { document.exitFullscreen(); } else { f.requestFullscreen().then(()=>f.querySelector('iframe').focus()); }">⛶</button>
 <iframe
-  src="https://hsma-des-multipage.streamlit.app/?embed=true"
+  data-src="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/multipage/"
   allow="fullscreen"
   style="border: 0;"
 ></iframe>
 </div>
 ```
 
+::: {style='font-size: 50%;'}
+<a href="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/multipage/" target="_blank">View app in new tab</a> or <a href="https://hsma-des-multipage.streamlit.app/" target="_blank">open app in Streamlit community cloud</a>
 
-
-
-## Our app (via stlite)
-
-<a href="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/multipage/" target="_blank">View app in new tab</a>
+:::
 
 
 
