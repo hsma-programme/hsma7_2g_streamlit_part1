@@ -1564,10 +1564,16 @@ Callbacks are not unique to buttons. Most input widgets accept an `on_change` ar
 
 ## [Our app]{style='font-size: 75%;'}
 
+```{=html}
+<div class="app-frame">
+<button class="app-frame-fs" title="Fullscreen (Esc to exit)" onclick="const f=this.parentElement; if (document.fullscreenElement===f) { document.exitFullscreen(); } else { f.requestFullscreen().then(()=>f.querySelector('iframe').focus()); }">⛶</button>
 <iframe
   data-src="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/singlepage/"
-  style="width: 100%; flex: 1; min-height: 0; border: 0;"
+  allow="fullscreen"
+  style="border: 0;"
 ></iframe>
+</div>
+```
 
 ::: {style='font-size: 50%;'}
 <a href="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/singlepage/" target="_blank">View app in new tab</a> or <a href="https://hsma-des-simple.streamlit.app/" target="_blank"> open app in Streamlit community cloud]</a>
@@ -1697,10 +1703,16 @@ Now let's turn it into a multipage app by adding a homepage. This should:
 
 ## Our app (via Streamlit Community Cloud)
 
+```{=html}
+<div class="app-frame">
+<button class="app-frame-fs" title="Fullscreen (Esc to exit)" onclick="const f=this.parentElement; if (document.fullscreenElement===f) { document.exitFullscreen(); } else { f.requestFullscreen().then(()=>f.querySelector('iframe').focus()); }">⛶</button>
 <iframe
   src="https://hsma-des-multipage.streamlit.app/?embed=true"
-  style="width: 100%; flex: 1; min-height: 0; border: 0;"
+  allow="fullscreen"
+  style="border: 0;"
 ></iframe>
+</div>
+```
 
 
 
