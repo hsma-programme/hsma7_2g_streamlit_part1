@@ -31,6 +31,19 @@
   content: "▪";
 }
 
+/* Ordered lists: the filter puts each item's number on its fragment as
+   data-marker, so the number fades and dims along with the text. Numbers are
+   right-aligned so "9." and "10." line up on the dot */
+.reveal .focus-list ol {
+  padding-left: 1.6em !important;
+}
+
+.reveal .focus-list .fragment[data-marker]::before {
+  content: attr(data-marker);
+  left: auto;
+  right: calc(100% + 0.3em);
+}
+
 /* Hide before appearing - transparent instead of fighting opacity */
 .reveal .focus-list .fragment:not(.visible) {
   color: transparent !important;
