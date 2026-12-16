@@ -38,6 +38,9 @@
 --
 -- The slide shows only the button, unless the block has show-code="true". The
 -- window's title is "Try it: " and the slide's heading, unless `title` is given.
+-- open-code="true" opens the window with the code beside the app, and
+-- open-code="false" with it hidden; left out, the window shows the code or not
+-- as it did last time.
 --
 -- The scratchpad is an app of your own, opened with the key or from the Tools
 -- menu. Its code is kept in the browser.
@@ -339,6 +342,19 @@ local function code_block(block)
   snippet_count = snippet_count + 1
 
   local label = block.attributes["label"] or "Try it"
+
+  -- Whether the window opens with the code showing. Left out, the window keeps
+  -- whatever it had last time
+  local open_code = block.attributes["open-code"]
+  if open_code == "true" then
+    open_code = true
+  elseif open_code == "false" then
+    open_code = false
+  elseif open_code ~= nil then
+    warn('open-code must be "true" or "false", ignoring "' .. open_code .. '"')
+    open_code = nil
+  end
+
   local html = string.format(
     '<div class="stlite-popup-try-wrap">'
       .. '<button type="button" class="stlite-popup-try" data-snippet="%d">%s</button>'
@@ -347,7 +363,7 @@ local function code_block(block)
     snippet_count,
     escape_html(label),
     snippet_count,
-    script_json({ code = block.text, title = block.attributes["title"] })
+    script_json({ code = block.text, title = block.attributes["title"], openCode = open_code })
   )
   local button = pandoc.RawBlock("html", html)
 
@@ -360,6 +376,7 @@ local function code_block(block)
   shown.attributes["label"] = nil
   shown.attributes["title"] = nil
   shown.attributes["show-code"] = nil
+  shown.attributes["open-code"] = nil
 
   return { shown, button }
 end

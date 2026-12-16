@@ -253,7 +253,14 @@ def _stlite_popup_rerun(fresh):
       const source = document.getElementById("stlite-popup-snippet-" + id);
       if (!source) return null;
       const data = JSON.parse(source.textContent);
-      found = { id, original: data.code, code: data.code, title: data.title || null };
+      found = {
+        id,
+        original: data.code,
+        code: data.code,
+        title: data.title || null,
+        // true or false: open with the code showing or hidden; null: as last time
+        openCode: typeof data.openCode === "boolean" ? data.openCode : null
+      };
       snippets.set(id, found);
     }
     return found;
@@ -843,6 +850,8 @@ def _stlite_popup_rerun(fresh):
     const heading = slide && slide.querySelector("h1, h2, h3");
     const name = heading ? heading.textContent.trim() : "";
     trigger.blur();
+    build();
+    if (item.openCode !== null && editing !== item.openCode) setEditing(item.openCode);
     open(item, item.title || (name ? "Try it: " + name : "Try it"));
   }
 
