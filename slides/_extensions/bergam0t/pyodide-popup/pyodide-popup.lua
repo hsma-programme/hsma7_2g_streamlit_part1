@@ -25,6 +25,9 @@
 --   print("hello")
 --   ```
 --
+-- popup-class="name", on the block or a div around it, puts that class on the
+-- window while this button has it open, so that CSS can style it.
+--
 -- Buttons with the same group="name" share their variables. A setup block is
 -- not shown, and runs before the first run of each button (with a group, only of
 -- the buttons in that group):
@@ -301,12 +304,16 @@ local function code_block(block)
   snippet_count = snippet_count + 1
 
   local label = block.attributes["label"] or "Try it"
+  -- Classes for the window this button opens, to style it with
+  local style = block.attributes["popup-class"]
+  local style_attribute = style and string.format(' data-popup-class="%s"', escape_html(style)) or ""
   local html = string.format(
     '<div class="pyodide-popup-try-wrap">'
-      .. '<button type="button" class="pyodide-popup-try" data-snippet="%d">%s</button>'
+      .. '<button type="button" class="pyodide-popup-try" data-snippet="%d"%s>%s</button>'
       .. '<script type="application/json" id="pyodide-popup-snippet-%d">%s</script>'
       .. '</div>',
     snippet_count,
+    style_attribute,
     escape_html(label),
     snippet_count,
     script_json({ code = block.text, group = group, autorun = block.attributes["autorun"] == "true" })
@@ -323,6 +330,7 @@ local function code_block(block)
   shown.attributes["show-code"] = nil
   shown.attributes["autorun"] = nil
   shown.attributes["group"] = nil
+  shown.attributes["popup-class"] = nil
   -- It has its button already
   shown.classes:insert("no-pyodide-try")
 

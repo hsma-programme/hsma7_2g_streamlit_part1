@@ -814,6 +814,69 @@ async def run(code, name, setup):
     };
   }
 
+  // The colours of One Dark, read from the --pp-… variables in the CSS so that a
+  // deck can restyle the editor with the rest of the window. Everything is set
+  // here, light or dark, so none of CodeMirror's own light base theme shows
+  function editorTheme(cm) {
+    const v = (name) => "var(--pp-" + name + ")";
+    const theme = cm.EditorView.theme({
+      "&": { color: v("editor-text"), backgroundColor: v("editor-bg") },
+      // CodeMirror's dotted focus outline, which only shows on a light window
+      "&.cm-focused": { outline: "none" },
+      ".cm-content": { caretColor: v("caret") },
+      ".cm-cursor, .cm-dropCursor": { borderLeftColor: v("caret") },
+      "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
+        { backgroundColor: v("selection") },
+      ".cm-activeLine": { backgroundColor: "#6699ff0b" },
+      ".cm-selectionMatch": { backgroundColor: "#aafe661a" },
+      ".cm-searchMatch": { backgroundColor: "#72a1ff59", outline: "1px solid #457dff" },
+      ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "#6199ff2f" },
+      "&.cm-focused .cm-matchingBracket, &.cm-focused .cm-nonmatchingBracket": { backgroundColor: "#bad0f847" },
+      ".cm-gutters": { backgroundColor: v("editor-bg"), color: v("gutter-text"), border: "none" },
+      ".cm-activeLineGutter": { backgroundColor: v("highlight") },
+      ".cm-foldPlaceholder": { backgroundColor: "transparent", border: "none", color: v("gutter-text") },
+      ".cm-tooltip": { border: "none", backgroundColor: v("tooltip-bg"), color: v("text") },
+      ".cm-tooltip .cm-tooltip-arrow:before": { borderTopColor: "transparent", borderBottomColor: "transparent" },
+      ".cm-tooltip .cm-tooltip-arrow:after": { borderTopColor: v("tooltip-bg"), borderBottomColor: v("tooltip-bg") },
+      ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: v("highlight"), color: v("editor-text") },
+      // The search panel (Ctrl+F)
+      ".cm-panels": { backgroundColor: v("editor-panel"), color: v("editor-text") },
+      ".cm-panels.cm-panels-top": { borderBottom: "1px solid " + v("border") },
+      ".cm-panels.cm-panels-bottom": { borderTop: "1px solid " + v("border") },
+      ".cm-textfield": { backgroundColor: v("bg"), color: v("text"), border: "1px solid " + v("border") },
+      ".cm-button, .cm-button:active": {
+        backgroundImage: "none",
+        backgroundColor: v("button-bg"),
+        color: v("button-text"),
+        border: "1px solid " + v("button-border")
+      },
+      ".cm-panel button[name=close]": { color: v("editor-text") }
+    });
+
+    const t = cm.tags;
+    const highlighting = cm.HighlightStyle.define([
+      { tag: t.keyword, color: v("syntax-keyword") },
+      { tag: [t.name, t.deleted, t.character, t.propertyName, t.macroName], color: v("syntax-name") },
+      { tag: [t.function(t.variableName), t.labelName], color: v("syntax-function") },
+      { tag: [t.color, t.constant(t.name), t.standard(t.name)], color: v("syntax-constant") },
+      { tag: [t.definition(t.name), t.separator], color: v("editor-text") },
+      { tag: t.number, color: v("syntax-number") },
+      { tag: [t.typeName, t.className, t.changed, t.annotation, t.modifier, t.self, t.namespace], color: v("syntax-type") },
+      { tag: [t.operator, t.operatorKeyword, t.url, t.escape, t.regexp, t.link, t.special(t.string)], color: v("syntax-operator") },
+      { tag: [t.meta, t.comment], color: v("syntax-comment") },
+      { tag: t.strong, fontWeight: "bold" },
+      { tag: t.emphasis, fontStyle: "italic" },
+      { tag: t.strikethrough, textDecoration: "line-through" },
+      { tag: t.link, color: v("syntax-comment"), textDecoration: "underline" },
+      { tag: t.heading, fontWeight: "bold", color: v("syntax-name") },
+      { tag: [t.atom, t.bool, t.special(t.variableName)], color: v("syntax-constant") },
+      { tag: [t.processingInstruction, t.string, t.inserted], color: v("syntax-string") },
+      { tag: t.invalid, color: v("syntax-invalid") }
+    ]);
+
+    return [theme, cm.syntaxHighlighting(highlighting)];
+  }
+
   function codeMirrorEditor(parent, cm) {
     const extensions = [
       cm.Prec.highest(
@@ -826,7 +889,7 @@ async def run(code, name, setup):
       cm.keymap.of([cm.indentWithTab]),
       cm.indentUnit.of("    "),
       cm.python(),
-      cm.oneDark,
+      editorTheme(cm),
       cm.EditorView.contentAttributes.of({ "aria-label": "Python code" }),
       cm.EditorView.updateListener.of((update) => {
         if (update.docChanged) onEdit(update.state.doc.toString());
@@ -964,7 +1027,7 @@ async def run(code, name, setup):
     root.appendChild(panel);
     document.body.appendChild(root);
 
-    ui = { root, panel, title, status, clear, reset, transcript, banner, stop: stopButton, editorHost };
+    ui = { root, panel, title, status, clear, reset, transcript, banner, stop: stopButton, editorHost, addedClasses: [] };
 
     // Caught on the way down, ahead of CodeMirror, which has its own use for
     // Ctrl+L on a Mac. It can also keep hold of Esc when nothing is showing (a
@@ -1043,10 +1106,22 @@ async def run(code, name, setup):
     if (!handleClearKey(event)) handleCloseKeys(event);
   }
 
-  function open(pad, title) {
+  // The classes a deck styles one window by: the scratchpad's own, or those
+  // given by `popup-class` on the button or around it
+  function setWindowClasses(names) {
+    ui.root.classList.remove(...ui.addedClasses);
+    ui.addedClasses = names;
+    ui.root.classList.add(...names);
+  }
+
+  function open(pad, title, styleClass) {
     build();
     activePad = pad;
 
+    // Not its own class, which removing would break every window after
+    const classes = (styleClass || "").split(/\s+/).filter((name) => name && name !== "pyodide-popup");
+    if (pad.id === "scratch") classes.push("is-scratchpad");
+    setWindowClasses(classes);
     ui.title.textContent = title;
     ui.clear.hidden = pad.id !== "scratch";
     ui.reset.hidden = pad.id === "scratch";
@@ -1098,8 +1173,9 @@ async def run(code, name, setup):
     const slide = trigger.closest("section");
     const heading = slide && slide.querySelector("h1, h2, h3");
     const name = heading ? heading.textContent.trim() : "";
+    const styled = trigger.closest("[data-popup-class]");
     trigger.blur();
-    open(pad, name ? "Try it: " + name : "Try it");
+    open(pad, name ? "Try it: " + name : "Try it", styled && styled.getAttribute("data-popup-class"));
     if (pad.autorun && !pad.runs.length) runCode(pad, pad.code);
   }
 
@@ -1183,6 +1259,9 @@ async def run(code, name, setup):
       const trigger = el("button", "pyodide-popup-try", "Try it");
       trigger.type = "button";
       trigger.setAttribute("data-snippet", number);
+      // From the code block, or a div round it: the button sits outside both
+      const styled = pre.closest("[data-popup-class]");
+      if (styled) trigger.setAttribute("data-popup-class", styled.getAttribute("data-popup-class"));
       const data = el("script", null, JSON.stringify({ code: copy.textContent, group: TRY_ALL_GROUP }));
       data.type = "application/json";
       data.id = "pyodide-popup-snippet-" + number;
