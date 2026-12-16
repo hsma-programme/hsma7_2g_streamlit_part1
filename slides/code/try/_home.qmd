@@ -1,5 +1,5 @@
 ::: {.try-app}
-```{.python .stlite-try}
+```{.python .stlite-try open-code="false"}
 {{< include code/multipage/home.py >}}
 ```
 :::

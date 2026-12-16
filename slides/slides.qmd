@@ -1004,6 +1004,11 @@ For this app, we'll include all everything in `Param`.
 
 
 
+::: {.fragment}
+You could leave some of these hard-coded!
+:::
+
+
 
 ## Inputs: inter-arrival time
 
@@ -1057,6 +1062,8 @@ import streamlit as st
 {{< include code/simple/input_iat.py >}}
 ```
 
+{{< include code/try/_input_iat.qmd >}}
+
 
 ## Inputs: Consultation time
 
@@ -1087,6 +1094,8 @@ import streamlit as st
 :::
 
 ::::
+
+{{< include code/try/_input_consultation.qmd >}}
 
 
 
@@ -1123,6 +1132,8 @@ import streamlit as st
 
 [Remember - `range()` doesn't include the top number!]{style="color:grey"}
 
+{{< include code/try/_input_nurses.qmd >}}
+
 
 ## Inputs: Hourly cost
 
@@ -1150,6 +1161,8 @@ import streamlit as st
 ```
 
 [The funny Â symbol is just a quirk of how we display streamlit apps in slides - it won't happen in your apps]{style="color:grey;font-size:75%;"}
+
+{{< include code/try/_input_cost.qmd >}}
 
 ## Inputs: Simulation
 
@@ -1182,6 +1195,8 @@ import streamlit as st
 :::
 
 ::::
+
+{{< include code/try/_input_sim.qmd >}}
 
 
 

@@ -1,5 +1,5 @@
 ::: {.try-app}
-```{.python .stlite-try}
+```{.python .stlite-try open-code="true"}
 {{< include code/fundamentals/headings.py >}}
 ```
 :::
