@@ -533,7 +533,7 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 
 
-## Widgets: `st.slider` and `st.numeric_input`
+## Widgets: `st.slider` and `st.number_input`
 
 Drag a slider or type a number to set a numeric value.
 
