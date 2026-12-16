@@ -1562,20 +1562,17 @@ Callbacks are not unique to buttons. Most input widgets accept an `on_change` ar
 
 
 
-## Our app (via Streamlit Community Cloud)
+## [Our app]{style='font-size: 75%;'}
 
 <iframe
-  src="https://hsma-des-simple.streamlit.app/?embed=true"
+  data-src="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/singlepage/"
   style="width: 100%; flex: 1; min-height: 0; border: 0;"
 ></iframe>
 
+::: {style='font-size: 50%;'}
+<a href="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/singlepage/" target="_blank">View app in new tab</a> or <a href="https://hsma-des-simple.streamlit.app/" target="_blank"> open app in Streamlit community cloud]</a>
 
-
-
-## Our app (via stlite)
-
-<a href="https://hsma-programme.github.io/hsma7_2g_streamlit_part1/app/singlepage/" target="_blank">View app in new tab</a>
-
+:::
 
 
 
