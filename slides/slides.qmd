@@ -17,6 +17,7 @@ filters:
   - bergam0t/stlite-popup
 revealjs-plugins:
   - bergam0t/deck-search   # Search tab in the slide menu (☰); Ctrl+Shift+F
+  - bergam0t/gif-control   # {.play-once} GIFs play once, then hold the last frame
 stlite:
   lazy: true          # false: load every app as soon as the page loads (the upstream behaviour)
   preload-ahead: 1    # start an app this many slides before its own slide
@@ -97,7 +98,7 @@ Session 2G: Creating a DES interface with Streamlit - Part 1
 
 ::: {.fragment}
 
-![](gif/beautiful.gif){height=400px}
+![](gif/beautiful.gif){.play-once height=400px}
 
 Now it's time to share results of the model.
 
@@ -110,7 +111,7 @@ Now it's time to share results of the model.
 
 ::: {.column width="50%"}
 
-![](gif/go-wrong.gif)
+![](gif/go-wrong.gif){.play-once}
 
 :::
 
@@ -153,7 +154,7 @@ Job done. Surely.
 
 ::: {.column width="50%" .fragment}
 
-![](gif/mission-accomplished.gif)
+![](gif/mission-accomplished.gif){.play-once}
 
 :::
 
@@ -193,7 +194,7 @@ Somewhere, a file called `final_report_v7_ACTUAL_FINAL.pdf` is being created...
 
 ::: {.column width="50%"}
 
-![](gif/busy.gif)
+![](gif/busy.gif){.play-once}
 
 :::
 
@@ -891,9 +892,6 @@ This lets us compare the cost of each staffing option alongside its effect on wa
 
 ## Updated model with nurse costs
 
-```{.python code-overflow="scroll" code-line-numbers="31,39,148-154"}
-
-```
 
 ```{.python code-line-style="dim:1-30,focus:31,dim:32-38,focus:39,dim:40-147,focus:148-154,dim:155-189" code-line-style-preset="emphasis"}
 {{< include code/model.py >}}
