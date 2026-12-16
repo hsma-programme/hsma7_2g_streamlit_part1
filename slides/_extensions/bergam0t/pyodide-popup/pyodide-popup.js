@@ -28,6 +28,9 @@
   const KEY_LABEL = config.key.toUpperCase();
   const STORAGE_KEY = "pyodide-popup:" + window.location.pathname;
   const FONT_KEY = STORAGE_KEY + ":font-size";
+  const SPLIT_KEY = STORAGE_KEY + ":editor-size";
+  // The least height, in pixels, that dragging the splitter leaves the output and the editor
+  const MIN_PANE = 80;
   const MAX_SAVED_RUNS = 50;
   // The group shared by the buttons which `try-all` adds
   const TRY_ALL_GROUP = "try-all";
@@ -970,6 +973,97 @@ async def run(code, name, setup):
     }
   }
 
+  // ---- Splitter between output and editor ---------------------------------
+
+  // The editor's share of the window's height, in percent. Until the splitter
+  // is moved it comes from --pp-editor-size in the CSS, which a deck can set
+  function setEditorSize(percent) {
+    if (percent == null) ui.root.style.removeProperty("--pp-editor-size");
+    else ui.root.style.setProperty("--pp-editor-size", percent.toFixed(1) + "%");
+    showEditorSize();
+  }
+
+  function showEditorSize() {
+    const percent = parseFloat(getComputedStyle(ui.root).getPropertyValue("--pp-editor-size"));
+    if (!isNaN(percent)) ui.splitter.setAttribute("aria-valuenow", String(Math.round(percent)));
+  }
+
+  // Give the editor this height in pixels, leaving each side at least MIN_PANE
+  function resizeEditor(height) {
+    const room = ui.editorHost.offsetHeight + ui.transcript.offsetHeight;
+    const clamped = Math.min(Math.max(height, MIN_PANE), Math.max(room - MIN_PANE, MIN_PANE));
+    if (ui.panel.clientHeight) setEditorSize((clamped / ui.panel.clientHeight) * 100);
+  }
+
+  // Only a size picked by moving the splitter is remembered, like the font size
+  function saveEditorSize(forget) {
+    try {
+      if (forget) window.localStorage.removeItem(SPLIT_KEY);
+      else window.localStorage.setItem(SPLIT_KEY, ui.root.style.getPropertyValue("--pp-editor-size"));
+    } catch (err) {
+      /* ignore */
+    }
+  }
+
+  function makeSplitter() {
+    const splitter = el("div", "pp-splitter");
+    splitter.tabIndex = 0;
+    splitter.title = "Drag to resize, double-click to reset";
+    splitter.setAttribute("role", "separator");
+    splitter.setAttribute("aria-orientation", "horizontal");
+    splitter.setAttribute("aria-label", "Resize the output and the code");
+    splitter.setAttribute("aria-valuemin", "0");
+    splitter.setAttribute("aria-valuemax", "100");
+
+    let drag = null;
+    splitter.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      splitter.setPointerCapture(event.pointerId);
+      drag = { id: event.pointerId, y: event.clientY, height: ui.editorHost.offsetHeight };
+      ui.root.classList.add("is-resizing");
+    });
+    splitter.addEventListener("pointermove", (event) => {
+      if (!drag || event.pointerId !== drag.id || event.clientY === drag.y) return;
+      drag.moved = true;
+      resizeEditor(drag.height + drag.y - event.clientY);
+    });
+    const finish = (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const moved = drag.moved;
+      drag = null;
+      ui.root.classList.remove("is-resizing");
+      if (moved) saveEditorSize();
+    };
+    splitter.addEventListener("pointerup", finish);
+    splitter.addEventListener("pointercancel", finish);
+    // The pointer stays captured, so letting go over the backdrop is not a
+    // click there, which would close the window
+    splitter.addEventListener("lostpointercapture", finish);
+
+    splitter.addEventListener("dblclick", () => {
+      setEditorSize(null);
+      saveEditorSize(true);
+    });
+
+    // Up gives the code more room, down the output
+    splitter.addEventListener("keydown", (event) => {
+      const step = ui.panel.clientHeight * 0.05;
+      const height = ui.editorHost.offsetHeight;
+      const target = {
+        ArrowUp: height + step,
+        ArrowDown: height - step,
+        Home: Infinity,
+        End: 0
+      }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      resizeEditor(target);
+      saveEditorSize();
+    });
+    return splitter;
+  }
+
   function build() {
     if (ui) return;
 
@@ -1022,12 +1116,14 @@ async def run(code, name, setup):
     toolbar.append(run, stopButton, el("span", "pp-hint", "Ctrl+Enter runs all, or just the selected code"));
 
     const editorHost = el("div", "pp-editor");
+    // Above the toolbar, which goes with the code
+    const splitter = makeSplitter();
 
-    panel.append(header, banner, transcript, toolbar, editorHost);
+    panel.append(header, banner, transcript, splitter, toolbar, editorHost);
     root.appendChild(panel);
     document.body.appendChild(root);
 
-    ui = { root, panel, title, status, clear, reset, transcript, banner, stop: stopButton, editorHost, addedClasses: [] };
+    ui = { root, panel, title, status, clear, reset, transcript, banner, stop: stopButton, editorHost, splitter, addedClasses: [] };
 
     // Caught on the way down, ahead of CodeMirror, which has its own use for
     // Ctrl+L on a Mac. It can also keep hold of Esc when nothing is showing (a
@@ -1065,6 +1161,14 @@ async def run(code, name, setup):
       /* ignore */
     }
     setFontSize(size);
+    let editorSize = null;
+    try {
+      editorSize = parseFloat(window.localStorage.getItem(SPLIT_KEY));
+    } catch (err) {
+      /* ignore */
+    }
+    // The window is hidden, so this can't be measured yet: just keep it sane
+    setEditorSize(editorSize > 0 && editorSize < 100 ? Math.min(Math.max(editorSize, 10), 85) : null);
     setStatus(statusState, statusText);
 
     editor = makeEditor(editorHost);
@@ -1122,6 +1226,8 @@ async def run(code, name, setup):
     const classes = (styleClass || "").split(/\s+/).filter((name) => name && name !== "pyodide-popup");
     if (pad.id === "scratch") classes.push("is-scratchpad");
     setWindowClasses(classes);
+    // A deck may give this window's classes their own --pp-editor-size
+    showEditorSize();
     ui.title.textContent = title;
     ui.clear.hidden = pad.id !== "scratch";
     ui.reset.hidden = pad.id === "scratch";

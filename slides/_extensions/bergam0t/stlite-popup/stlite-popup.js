@@ -40,6 +40,10 @@
   const STORAGE_KEY = "stlite-popup:" + window.location.pathname;
   const FONT_KEY = STORAGE_KEY + ":font-size";
   const ZOOM_KEY = STORAGE_KEY + ":zoom";
+  const DRAWER_KEY = STORAGE_KEY + ":drawer-width";
+  // The code's share of the width, in percent, that dragging can give it
+  const DRAWER_MIN = 15;
+  const DRAWER_MAX = 85;
   const SCRATCH_KEY = STORAGE_KEY + ":scratchpad";
   const SCRATCH_ID = "scratch";
   const SCRATCH_TITLE = "Streamlit scratchpad";
@@ -654,8 +658,90 @@ def _stlite_popup_rerun(fresh):
     ui.root.classList.toggle("is-editing", editing);
     ui.edit.setAttribute("aria-pressed", String(editing));
     ui.edit.textContent = editing ? "Hide code" : "Edit code";
+    if (editing) ui.divider.setAttribute("aria-valuenow", String(Math.round(drawerShare())));
     updateNarrowHint();
     if (editing) setTimeout(focusEditor, 0);
+  }
+
+  // The code's share of the width, in percent. Set on the window itself, so it
+  // wins over a --sp-drawer-width from the deck's stylesheet
+  function setDrawerWidth(percent) {
+    const value = Math.round(Math.min(DRAWER_MAX, Math.max(DRAWER_MIN, percent)) * 10) / 10;
+    ui.root.style.setProperty("--sp-drawer-width", value + "%");
+    ui.divider.setAttribute("aria-valuenow", String(Math.round(value)));
+    return value;
+  }
+
+  // Back to the stylesheet's share
+  function resetDrawerWidth() {
+    ui.root.style.removeProperty("--sp-drawer-width");
+    try {
+      window.localStorage.removeItem(DRAWER_KEY);
+    } catch (err) {
+      /* storage unavailable */
+    }
+    ui.divider.setAttribute("aria-valuenow", String(Math.round(drawerShare())));
+  }
+
+  // The code's share of the width as laid out, in percent: 0 while it is hidden
+  function drawerShare() {
+    const whole = ui.body.getBoundingClientRect().width;
+    return whole > 0 ? (ui.drawer.getBoundingClientRect().width / whole) * 100 : 0;
+  }
+
+  // The line between the code and the app: drag it, use the arrow keys on it,
+  // or double-click it to go back to the stylesheet's share
+  function makeDivider(divider, body) {
+    let dragging = null; // the pointer's id
+    let grab = 0; // where on the line it was grabbed, so that it doesn't jump
+
+    function shareAt(clientX) {
+      const box = body.getBoundingClientRect();
+      return ((clientX - grab - box.left) / box.width) * 100;
+    }
+
+    let moved = false;
+
+    function stop() {
+      if (dragging === null) return;
+      dragging = null;
+      ui.root.classList.remove("is-resizing");
+      if (moved) remember(DRAWER_KEY, setDrawerWidth(drawerShare()));
+    }
+
+    divider.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      dragging = event.pointerId;
+      moved = false;
+      grab =event.clientX - divider.getBoundingClientRect().left;
+      divider.setPointerCapture(event.pointerId);
+      ui.root.classList.add("is-resizing");
+    });
+    divider.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== dragging) return;
+      moved = true;
+      setDrawerWidth(shareAt(event.clientX));
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      divider.addEventListener(type, (event) => {
+        if (event.pointerId === dragging) stop();
+      });
+    }
+    divider.addEventListener("dblclick", resetDrawerWidth);
+
+    divider.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 10 : 2;
+      const now = drawerShare();
+      let next = null;
+      if (event.key === "ArrowLeft") next = now - step;
+      else if (event.key === "ArrowRight") next = now + step;
+      else if (event.key === "Home") next = DRAWER_MIN;
+      else if (event.key === "End") next = DRAWER_MAX;
+      if (next === null) return;
+      event.preventDefault();
+      remember(DRAWER_KEY, setDrawerWidth(next));
+    });
   }
 
   // The app's own width, as Streamlit sees it
@@ -723,12 +809,22 @@ def _stlite_popup_rerun(fresh):
     loading.append(el("div", "sp-spinner"), loadingText, el("div", "sp-loading-note", "The first app takes a little while to start: Python and its packages are downloading."));
     app.append(loading);
 
-    body.append(drawer, app);
+    const divider = el("div", "sp-divider");
+    divider.tabIndex = 0;
+    divider.title = "Drag to resize the code and the app (double-click to reset)";
+    divider.setAttribute("role", "separator");
+    divider.setAttribute("aria-orientation", "vertical");
+    divider.setAttribute("aria-label", "Resize the code and the app");
+    divider.setAttribute("aria-valuemin", String(DRAWER_MIN));
+    divider.setAttribute("aria-valuemax", String(DRAWER_MAX));
+
+    body.append(drawer, divider, app);
     panel.append(header, body);
     root.appendChild(panel);
     document.body.appendChild(root);
 
-    ui = { root, panel, title, status, edit, reset, zoom: zoomLabel, app, loading, loadingText, narrow, editorHost };
+    ui = { root, panel, title, status, edit, reset, zoom: zoomLabel, body, drawer, divider, app, loading, loadingText, narrow, editorHost };
+    makeDivider(divider, body);
 
     // Caught on the way down, ahead of CodeMirror, which may keep Esc for a
     // completion or search on screen
@@ -757,6 +853,8 @@ def _stlite_popup_rerun(fresh):
     setFontSize(isNaN(size) ? config.fontSize : size);
     const savedZoom = recall(ZOOM_KEY);
     setZoom(isNaN(savedZoom) ? zoom : savedZoom);
+    const savedDrawer = recall(DRAWER_KEY);
+    if (!isNaN(savedDrawer)) setDrawerWidth(savedDrawer);
     setAppState(appState, appStatusText || "Not started");
 
     editor = makeEditor(editorHost);

@@ -6,6 +6,8 @@
      window, or on .pyodide-popup.your-class for the buttons given
      popup-class="your-class" (.pyodide-popup.is-scratchpad for the scratchpad) */
   --pp-font-size: 20px;
+  /* The editor's share of the window's height, until the line above Run is dragged */
+  --pp-editor-size: 38%;
   --pp-font: system-ui, -apple-system, "Segoe UI", sans-serif;
   --pp-mono-font: ui-monospace, "Cascadia Code", Consolas, monospace;
   --pp-backdrop: rgba(0, 0, 0, 0.55);
@@ -315,10 +317,63 @@
   height: 100%;
 }
 
+/* ---- Splitter between output and editor -------------------------------- */
+
+/* A wide target that takes up no room: its negative margins overlap the
+   output and the toolbar */
+.pyodide-popup .pp-splitter {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  height: 10px;
+  margin: -5px 0;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
+}
+
+/* The line, shown while it can be dragged */
+.pyodide-popup .pp-splitter::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 2px;
+  background: transparent;
+}
+
+/* A grip in the middle, so the line can be found */
+.pyodide-popup .pp-splitter::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 48px;
+  height: 4px;
+  margin-left: -24px;
+  border-radius: 2px;
+  background: var(--pp-border);
+}
+
+.pyodide-popup .pp-splitter:hover::before,
+.pyodide-popup .pp-splitter:focus-visible::before,
+.pyodide-popup.is-resizing .pp-splitter::before,
+.pyodide-popup .pp-splitter:hover::after,
+.pyodide-popup .pp-splitter:focus-visible::after,
+.pyodide-popup.is-resizing .pp-splitter::after {
+  background: var(--pp-accent);
+}
+
+.pyodide-popup.is-resizing {
+  cursor: row-resize;
+  user-select: none;
+}
+
 /* ---- Editor ------------------------------------------------------------ */
 
 .pyodide-popup .pp-editor {
-  flex: 0 0 38%;
+  flex: 0 0 var(--pp-editor-size);
   min-height: 0;
   border-top: 1px solid var(--pp-border);
   background: var(--pp-editor-bg);

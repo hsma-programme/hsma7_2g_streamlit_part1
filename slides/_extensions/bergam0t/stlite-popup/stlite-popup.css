@@ -10,8 +10,11 @@
   --sp-radius: 12px;
   --sp-width: 96vw;
   --sp-height: 92vh;
-  /* The code's share of the width, while it is shown */
+  /* The code's starting share of the width, while it is shown. Drag the line
+     between the code and the app to change it */
   --sp-drawer-width: 40%;
+  /* The line between them, while pointed at or dragged */
+  --sp-divider-active: #3d8bd1;
 
   --sp-bg: #1e2127;
   --sp-surface: #282c34;
@@ -213,12 +216,42 @@
   flex-direction: column;
   flex: 0 0 var(--sp-drawer-width);
   min-width: 0;
-  border-right: 1px solid var(--sp-border);
   background: var(--sp-editor-bg);
 }
 
 .stlite-popup.is-editing .sp-drawer {
   display: flex;
+}
+
+/* A thin line, with room either side of it to grab */
+.stlite-popup .sp-divider {
+  display: none;
+  flex: none;
+  width: 7px;
+  background: linear-gradient(to right, transparent 3px, var(--sp-border) 3px 4px, transparent 4px);
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.stlite-popup.is-editing .sp-divider {
+  display: block;
+}
+
+.stlite-popup .sp-divider:hover,
+.stlite-popup .sp-divider:focus-visible,
+.stlite-popup.is-resizing .sp-divider {
+  background: var(--sp-divider-active);
+}
+
+/* While dragging, the app's iframe must not take the pointer */
+.stlite-popup.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.stlite-popup.is-resizing .sp-frame {
+  pointer-events: none;
 }
 
 .stlite-popup .sp-editor {
