@@ -300,7 +300,9 @@ local function setup(meta)
       { path = "codemirror.js", afterBody = true },
       { path = "stlite-popup.js", afterBody = true }
     },
-    stylesheets = { "stlite-popup.css" }
+    stylesheets = { "stlite-popup.css" },
+    -- Published beside codemirror.js, as the MIT licences of its packages ask
+    resources = { "codemirror.LICENSE.txt" }
   })
 
   local config = {

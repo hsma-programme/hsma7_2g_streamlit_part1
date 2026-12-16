@@ -246,7 +246,9 @@ local function setup(meta)
       { path = "codemirror.js", afterBody = true },
       { path = "pyodide-popup.js", afterBody = true }
     },
-    stylesheets = { "pyodide-popup.css" }
+    stylesheets = { "pyodide-popup.css" },
+    -- Published beside codemirror.js, as the MIT licences of its packages ask
+    resources = { "codemirror.LICENSE.txt" }
   })
 
   local config = {
