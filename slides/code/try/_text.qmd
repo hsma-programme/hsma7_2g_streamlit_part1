@@ -1,0 +1,5 @@
+::: {.try-app}
+```{.python .stlite-try}
+{{< include code/fundamentals/text.py >}}
+```
+:::

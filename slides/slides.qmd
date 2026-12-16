@@ -28,6 +28,8 @@ stlite-popup:         # "Try it" buttons that open the app at each stage (code/t
     - path: images/model_diagram.drawio.png
       as: images/model_diagram.drawio.png   # for st.image() in home.py
   preload: idle            # start Python in the background once the deck has loaded
+pyodide-popup:             # Python "Try it" buttons (.pyodide-try)
+  packages: [simpy==4.1.2, sim-tools==1.3.0]
 
 ---
 
@@ -92,11 +94,14 @@ Session 2G: Creating a DES interface with Streamlit - Part 1
 
 # You've built a DES model!
 
+
+::: {.fragment}
+
 ![](gif/beautiful.gif){height=400px}
 
 Now it's time to share results of the model.
 
-
+:::
 
 
 ## Let's share the model
@@ -434,6 +439,8 @@ App:
 
 ::::
 
+{{< include code/try/_headings.qmd >}}
+
 
 
 
@@ -465,6 +472,8 @@ Dedicated commands for different text styles, or `st.write()` for general-purpos
 
 ::::
 
+{{< include code/try/_text.qmd >}}
+
 
 
 
@@ -474,32 +483,44 @@ Widgets are interactive controls that let users provide input.
 
 For example, `st.radio` lets users choose one option from a list.
 
-Set the prompt with `label`, the choices with `options`, and the starting position with `index` (`0` selects the first option).
+
 
 :::: {.columns}
 
 ::: {.column width="50%"}
 
-```{.python code-line-style="focus:3|focus:4|focus:5|focus:6" code-line-style-preset="emphasis"}
-{{< include code/fundamentals/radio.py >}}
-```
+::: {.fragment .code-step}
+Set the prompt with `label`
+:::
+
+::: {.fragment .code-step}
+Set the choices with `options`
+:::
+
+::: {.fragment .code-step}
+Set the starting position with `index` (`0` selects the first option).
+:::
 
 :::
 
-::: {.column width="50%" .fragment}
+::: {.column width="50%"}
 
 <!-- ![](images/st_radio.png) -->
-
-
-```{stlite-python}
+```{.python code-line-style="focus:3|focus:4|focus:5|focus:6" code-line-style-preset="emphasis" code-line-style-follow=".code-step"}
 {{< include code/fundamentals/radio.py >}}
 ```
+
 
 
 :::
 
 ::::
 
+```{stlite-python}
+{{< include code/fundamentals/radio.py >}}
+```
+
+{{< include code/try/_radio.qmd >}}
 
 
 
@@ -533,6 +554,8 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 ::::
 
+{{< include code/try/_pills.qmd >}}
+
 
 
 ## Widgets: `st.slider` and `st.number_input`
@@ -564,6 +587,8 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 :::
 
 ::::
+
+{{< include code/try/_numeric.qmd >}}
 
 
 
@@ -871,6 +896,10 @@ This lets us compare the cost of each staffing option alongside its effect on wa
 ```
 
 ```{.python code-line-style="dim:1-30,focus:31,dim:32-38,focus:39,dim:40-147,focus:148-154,dim:155-189" code-line-style-preset="emphasis"}
+{{< include code/model.py >}}
+```
+
+```{.python .pyodide-try}
 {{< include code/model.py >}}
 ```
 
