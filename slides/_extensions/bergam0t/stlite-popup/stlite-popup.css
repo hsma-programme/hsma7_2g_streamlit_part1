@@ -319,7 +319,12 @@
   margin: 0.4em 0;
 }
 
-.reveal button.stlite-popup-try {
+.reveal .stlite-popup-warmup-wrap {
+  margin: 0.4em 0;
+}
+
+.reveal button.stlite-popup-try,
+.reveal button.stlite-popup-warmup {
   padding: 0.25em 1em;
   border: 2px solid currentColor;
   border-radius: 999px;
@@ -335,6 +340,36 @@
   content: "▶ ";
 }
 
-.reveal button.stlite-popup-try:hover {
+/* A warm-up button shows how starting Python is going */
+.reveal button.stlite-popup-warmup::before {
+  content: "◌ ";
+}
+
+.reveal button.stlite-popup-warmup[data-state="starting"],
+.reveal button.stlite-popup-warmup[data-state="loading"] {
+  cursor: progress;
+}
+
+.reveal button.stlite-popup-warmup[data-state="starting"]::before,
+.reveal button.stlite-popup-warmup[data-state="loading"]::before {
+  content: "◔ ";
+}
+
+.reveal button.stlite-popup-warmup[data-state="ready"],
+.reveal button.stlite-popup-warmup[data-state="busy"] {
+  color: var(--sp-warmup-ready, #3fb950);
+}
+
+.reveal button.stlite-popup-warmup[data-state="ready"]::before,
+.reveal button.stlite-popup-warmup[data-state="busy"]::before {
+  content: "● ";
+}
+
+.reveal button.stlite-popup-warmup[data-state="failed"] {
+  color: var(--sp-warmup-failed, #f85149);
+}
+
+.reveal button.stlite-popup-try:hover,
+.reveal button.stlite-popup-warmup:hover {
   background: rgba(127, 127, 127, 0.18);
 }

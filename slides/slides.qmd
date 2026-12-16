@@ -77,6 +77,8 @@ Session 2G: Creating a DES interface with Streamlit - Part 1
   allowfullscreen>
 </iframe>
 
+[Warm up Streamlit]{.stlite-warmup}
+
 :::
 
 ::::

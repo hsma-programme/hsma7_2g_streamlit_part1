@@ -42,6 +42,17 @@
 -- The scratchpad is an app of your own, opened with the key or from the Tools
 -- menu. Its code is kept in the browser.
 --
+-- A warm-up button starts Python in the background, so that the first app
+-- opens quickly later. It shows how starting is going, and once Python is
+-- ready it opens the scratchpad. Put one on any slide, inline or as a block:
+--
+--   [Warm up Streamlit]{.stlite-warmup}
+--
+--   ::: {.stlite-warmup}
+--   :::
+--
+-- Outside revealjs it is left out.
+--
 -- The work is done in the browser by stlite-popup.js; this filter only adds the
 -- script, passes the options and files to it, and turns blocks into buttons.
 
@@ -351,7 +362,43 @@ local function code_block(block)
   return { shown, button }
 end
 
+-- A warm-up button. Its text is the label, or "Warm up Streamlit" if empty
+local WARMUP_LABEL = "Warm up Streamlit"
+
+local function warmup_button(content)
+  local label = pandoc.utils.stringify(content)
+  if label == "" then
+    label = WARMUP_LABEL
+  end
+  label = escape_html(label)
+  return string.format(
+    '<button type="button" class="stlite-popup-warmup" data-label="%s">%s</button>',
+    label,
+    label
+  )
+end
+
+local function warmup_span(span)
+  if not span.classes:includes("stlite-warmup") then
+    return nil
+  end
+  if not quarto.doc.is_format("revealjs") then
+    return {}
+  end
+  return pandoc.RawInline("html", warmup_button(span.content))
+end
+
+local function warmup_div(div)
+  if not div.classes:includes("stlite-warmup") then
+    return nil
+  end
+  if not quarto.doc.is_format("revealjs") then
+    return {}
+  end
+  return pandoc.RawBlock("html", '<div class="stlite-popup-warmup-wrap">' .. warmup_button(div.content) .. "</div>")
+end
+
 return {
   { Meta = setup },
-  { CodeBlock = code_block }
+  { CodeBlock = code_block, Span = warmup_span, Div = warmup_div }
 }

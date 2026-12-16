@@ -11,6 +11,9 @@
 //
 // The scratchpad is one more app, opened with a key or from the Tools menu,
 // whose code is kept in the browser between visits.
+//
+// A warm-up button starts the app in the background, shows how that is going,
+// and opens the scratchpad once it is ready.
 
 (function () {
   "use strict";
@@ -464,6 +467,7 @@ def _stlite_popup_rerun(fresh):
   function setAppState(state, text) {
     appState = state;
     appStatusText = text;
+    updateWarmups();
     if (!ui) return;
     const shown = state === "busy" ? "loading" : state;
     ui.status.className = "sp-status is-" + shown;
@@ -842,6 +846,59 @@ def _stlite_popup_rerun(fresh):
     open(item, item.title || (name ? "Try it: " + name : "Try it"));
   }
 
+  // ---- Warming up ---------------------------------------------------------
+
+  // Starts the app without opening the window. With the page's first app, so
+  // that the packages its imports need are loaded while starting rather than
+  // on the first rerun
+  function warmUp() {
+    if (frame) return;
+    const first = document.querySelector(".stlite-popup-try[data-snippet]");
+    const found = first && snippet(first.dataset.snippet);
+    showApp(found ? found.code : BLANK_APP, true);
+  }
+
+  function warmupText(label) {
+    if (!frame) return label;
+    switch (appState) {
+      case "starting":
+      case "loading":
+        return "Starting Streamlit…";
+      case "ready":
+      case "busy":
+        return "Streamlit ready: open scratchpad";
+      case "failed":
+        return "Streamlit failed: try again";
+      default:
+        return label;
+    }
+  }
+
+  function updateWarmups() {
+    for (const node of document.querySelectorAll(".stlite-popup-warmup")) {
+      const state = frame ? appState : "none";
+      node.textContent = warmupText(node.getAttribute("data-label") || "Warm up Streamlit");
+      node.setAttribute("data-state", state);
+      node.title = state === "starting" || state === "loading" ? appStatusText : "";
+    }
+  }
+
+  function onWarmup(trigger) {
+    trigger.blur();
+    if (!frame) warmUp();
+    else if (appState === "ready" || appState === "busy") openScratchpad();
+    else if (appState === "failed") {
+      if (hostLoaded) {
+        restartApp();
+      } else {
+        // stlite itself didn't download: try that again
+        started = false;
+        frame.srcdoc = hostDocument();
+        setAppState("starting", "Downloading stlite…");
+      }
+    }
+  }
+
   // ---- Ways in to the scratchpad ------------------------------------------
 
   // Quarto builds the Tools panel from its menu config: a list of
@@ -903,9 +960,13 @@ def _stlite_popup_rerun(fresh):
 
     window.addEventListener("message", onHostMessage);
     document.addEventListener("click", (event) => {
-      const trigger = event.target.closest && event.target.closest(".stlite-popup-try");
+      if (!event.target.closest) return;
+      const trigger = event.target.closest(".stlite-popup-try");
       if (trigger) openSnippet(trigger);
+      const warmup = event.target.closest(".stlite-popup-warmup");
+      if (warmup) onWarmup(warmup);
     });
+    updateWarmups();
 
     deck.addKeyBinding({ keyCode: KEY_LABEL.charCodeAt(0), key: KEY_LABEL, description: SCRATCH_TITLE }, openScratchpad);
     if (config.menu) whenMenuReady();
@@ -914,16 +975,8 @@ def _stlite_popup_rerun(fresh):
     });
 
     if (config.preload) {
-      // Starts with the page's first app, so that the packages its imports
-      // need are loaded while starting rather than on the first rerun
-      const warm = () => {
-        if (frame) return;
-        const first = document.querySelector(".stlite-popup-try[data-snippet]");
-        const found = first && snippet(first.dataset.snippet);
-        showApp(found ? found.code : BLANK_APP, true);
-      };
-      if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 3000 });
-      else setTimeout(warm, 1000);
+      if (window.requestIdleCallback) window.requestIdleCallback(warmUp, { timeout: 3000 });
+      else setTimeout(warmUp, 1000);
     }
   }
 
