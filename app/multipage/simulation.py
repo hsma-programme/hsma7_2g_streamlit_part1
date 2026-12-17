@@ -107,19 +107,22 @@ if run:
     trial.calculate_trial_results()
 
     st.space()
-    st.subheader("Scenario summary")
-    st.write(f"""
-    Summary of nurse queue times across **all** replications.
 
-    * Mean: {trial.trial_mean_q_time_nurse:.2f} minutes.
-    * SD: {trial.trial_sd_q_time_nurse:.2f} minutes.
-    * 90th Perc: {trial.trial_perc_90_q_time_nurse:.2f} minutes.
-    * Standard error: {trial.se_q_time_nurse:.2f}
-    * 95% CI: ({trial.ci_lower_q_time_nurse:.2f},
-    {trial.ci_upper_q_time_nurse:.2f}) minutes.
-    
-    Total nurse staffing cost: £{trial.total_nurse_cost:,.2f}
-    """)
+    st.subheader("Scenario summary")
+
+    st.write("**Nurse queue times (minutes)**")
+
+    grid = st.grid(border=True)
+    grid.metric("Mean", round(trial.trial_mean_q_time_nurse, 2))
+    grid.metric("Standard deviation", round(trial.trial_sd_q_time_nurse, 2))
+    grid.metric("90th percentile", round(trial.trial_perc_90_q_time_nurse, 2))
+    grid.metric("Standard error", round(trial.se_q_time_nurse, 2))
+    grid.metric("95% confidence interval (lower)", round(trial.ci_lower_q_time_nurse, 2))
+    grid.metric("95% confidence interval (upper)", round(trial.ci_upper_q_time_nurse, 2))
+
+    st.write("**Costs**")
+    grid = st.grid(border=True)
+    grid.metric("Total nurse staffing cost", f"£{trial.total_nurse_cost:,.2f}")
 
     st.space()
     st.subheader("Results from individual replications")

@@ -14,14 +14,7 @@ DEFAULTS = {
     "num_replications": 30,
 }
 
-
-def reset_widgets():
-    for key, value in DEFAULTS.items():
-        st.session_state[key] = value
-
-
-with st.container(border=True):
-    st.subheader("Patients")
+with st.sidebar:
 
     st.slider(
         label="Mean patient inter-arrival time (minutes)",
@@ -32,26 +25,20 @@ with st.container(border=True):
         key="mean_patient_inter",
     )
 
-    st.subheader("Nurses")
+    st.number_input(
+        label="Mean consultation length (minutes)",
+        min_value=3.0,
+        max_value=9.0,
+        value=DEFAULTS["mean_nurse_consult_time"],
+        key="mean_nurse_consult_time",
+    )
 
-    mean_col, sd_col = st.columns(2)
-
-    with mean_col:
-        st.number_input(
-            label="Mean consultation length (minutes)",
-            min_value=3.0,
-            max_value=9.0,
-            value=DEFAULTS["mean_nurse_consult_time"],
-            key="mean_nurse_consult_time",
-        )
-
-    with sd_col:
-        st.number_input(
-            label="Standard deviation of consultation length (minutes)",
-            min_value=0.0,
-            value=DEFAULTS["sd_nurse_consult_time"],
-            key="sd_nurse_consult_time",
-        )
+    st.number_input(
+        label="Standard deviation of consultation length (minutes)",
+        min_value=0.0,
+        value=DEFAULTS["sd_nurse_consult_time"],
+        key="sd_nurse_consult_time",
+    )
 
     st.pills(
         label="Number of nurses",
@@ -69,9 +56,6 @@ with st.container(border=True):
         help="Nurses are costed for the full simulation duration, including time when they are not seeing patients",
     )
 
-    st.space(size="xxsmall")
-    st.subheader("Simulation")
-
     st.slider(
         label="Simulation duration (minutes)",
         min_value=50,
@@ -88,9 +72,16 @@ with st.container(border=True):
         key="num_replications",
     )
 
-with st.container(horizontal=True):
-    run = st.button("Run simulation", type="primary")
-    st.button("Reset to defaults", on_click=reset_widgets)
+st.title("Nurse clinic simulation")
+
+st.write("""
+This app allows you to run a simple discrete-event simulation (DES) of a nurse
+clinic.
+
+Choose your model settings using the sidebar, then click "Run simulation".
+""")
+
+run = st.button("Run simulation", type="primary")
 
 if run:
     params = Param(
@@ -106,22 +97,22 @@ if run:
     trial.run_trial()
     trial.calculate_trial_results()
 
-    st.space()
     st.subheader("Scenario summary")
-    st.write(f"""
-    Summary of nurse queue times across **all** replications.
 
-    * Mean: {trial.trial_mean_q_time_nurse:.2f} minutes.
-    * SD: {trial.trial_sd_q_time_nurse:.2f} minutes.
-    * 90th Perc: {trial.trial_perc_90_q_time_nurse:.2f} minutes.
-    * Standard error: {trial.se_q_time_nurse:.2f}
-    * 95% CI: ({trial.ci_lower_q_time_nurse:.2f},
-    {trial.ci_upper_q_time_nurse:.2f}) minutes.
-    
-    Total nurse staffing cost: £{trial.total_nurse_cost:,.2f}
-    """)
+    st.write("**Nurse queue times (minutes)**")
 
-    st.space()
+    grid = st.grid(border=True)
+    grid.metric("Mean", round(trial.trial_mean_q_time_nurse, 2))
+    grid.metric("Standard deviation", round(trial.trial_sd_q_time_nurse, 2))
+    grid.metric("90th percentile", round(trial.trial_perc_90_q_time_nurse, 2))
+    grid.metric("Standard error", round(trial.se_q_time_nurse, 2))
+    grid.metric("95% confidence interval (lower)", round(trial.ci_lower_q_time_nurse, 2))
+    grid.metric("95% confidence interval (upper)", round(trial.ci_upper_q_time_nurse, 2))
+
+    st.write("**Costs**")
+    grid = st.grid(border=True)
+    grid.metric("Total nurse staffing cost", f"£{trial.total_nurse_cost:,.2f}")
+
     st.subheader("Results from individual replications")
     st.write(
         "The chart shows how the mean nurse queue time varies between **individual** replications."
@@ -136,20 +127,14 @@ if run:
     )
     st.plotly_chart(fig)
 
-    with st.expander("View underlying data from each replication"):
-        underlying = trial.replication_df[
-            [
-                "replication_id",
-                "patient_counter",
-                "mean_q_time_nurse",
-                "sd_q_time_nurse",
-                "perc_90_q_time_nurse",
-            ]
+    underlying = trial.replication_df[
+        [
+            "replication_id",
+            "patient_counter",
+            "mean_q_time_nurse",
+            "sd_q_time_nurse",
+            "perc_90_q_time_nurse",
         ]
+    ]
 
-        st.dataframe(underlying)
-
-        st.download_button(
-            label="Download table as CSV",
-            data=underlying.to_csv().encode("utf-8"),
-        )
+    st.dataframe(underlying)
