@@ -1,0 +1,1 @@
+    st.dataframe(trial.replication_df)

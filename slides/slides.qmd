@@ -1179,6 +1179,14 @@ At the start of our app page, we'll include a title and some introductory text.
 {{< include code/simple/title.py >}}
 ```
 
+<br>
+
+```{stlite-python}
+import streamlit as st
+
+{{< include code/simple/title.py >}}
+```
+
 
 
 
@@ -1406,6 +1414,37 @@ import streamlit as st
 
 
 
+## Inputs in the sidebar
+
+We'll nest the code for those input widgets inside `st.sidebar`...
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+```{.python code-line-numbers="3"}
+{{< include code/simple/input_sidebar.py >}}
+```
+
+:::
+
+::: {.column width="50%"}
+
+::: {.stlite-tall}
+```{stlite-python}
+import streamlit as st
+
+{{< include code/simple/input_sidebar.py >}}
+```
+:::
+
+:::
+
+::::
+
+
+
+
 ## Run model using the inputs
 
 Now we want to run the model in our app, using the selected values instead of relying on the model's defaults.
@@ -1620,332 +1659,40 @@ We can use this syntax to add a grid of metric cards to our app.
 
 
 
-## Charts
+## Dataframes
 
-Various plotting libraries are supported. For example, using plotly, you create a figure then use `st.plotly_chart()` to display it in the app.
+We can create interactive tables with `st.dataframe()` or static tables with `st.table()`.
 
-```{.python code-line-numbers="29-42"}
-{{< include code/simple/run_button_print_chart.py >}}
+```{.python code-line-numbers="41"}
+{{< include code/simple/run_button_metric.py >}}
+{{< include code/simple/df_all.py >}}
 ```
-
-{{< include code/try/_charts.qmd >}}
 
 
 
 
 ## Dataframes
 
-We can create interactive tables with `st.dataframe()` or static tables with `st.table()`.
+We don't need to display all the columns - can filter to most relevant.
 
-```{.python code-line-numbers="44-54"}
-{{< include code/simple/run_button_print_chart_df.py >}}
+```{.python code-line-numbers="41-51"}
+{{< include code/simple/run_button_metric.py >}}
+{{< include code/simple/df.py >}}
 ```
 
-{{< include code/try/_dataframes.qmd >}}
 
 
 
+## Charts
 
-## Download button
+Various plotting libraries are supported. For example, using plotly, you create a figure then use `st.plotly_chart()` to display it in the app.
 
-Use `st.download_button()` to let users download objects. The object has to be converted to an accepted format - for a dataframe, this means using `to_csv()`.
-
-`on_click="ignore"` prevents the page from re-running when the button is clicked.
-
-```{.python}
-{{< include code/simple/download_button.py >}}
+```{.python code-line-numbers="41-49"}
+{{< include code/simple/run_button_metric.py >}}
+{{< include code/simple/chart.py >}}
+{{< include code/simple/df.py >}}
 ```
 
-::: {.fragment}
-
-**Note:** `st.dataframe` already shows a download-to-CSV icon when you hover over it. However, you may still want a separate button if:
-
-* It makes the option obvious, as users may not find the hover icon.
-* You don't display the data, just download it.
-* You want to control the filename and which columns are included.
-
-:::
-
-{{< include code/try/_download.qmd >}}
-
-
-
-
-## Improving layout: `st.container`
-
-:::: {.columns}
-
-::: {.column width="40%"}
-
-<br>
-
-We can group elements using `st.container()`.
-
-Let's add a border around our model parameters using `with st.container(border=True):`.
-
-Indent the code for the elements you want inside the container.
-
-:::
-
-::: {.column width="60%"}
-
-```{.python code-line-numbers="1"}
-{{< include code/simple/inputs_container.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_container.qmd >}}
-
-
-
-
-## `st.container` settings
-
-We've used `border=True`, but `st.container()` has other settings
-you can explore to adjust your layout. For example:
-
-* `horizontal=True` arranges elements side-by-side instead of vertically.
-* `gap="medium"` sets spacing between elements.
-* `height=300` gives a fixed height in pixels, with scrolling if the content doesn't fit.
-* `width="content"` makes container match the width of content (instead of width of app or parent container).
-* `horizontal_alignment="center"` or `vertical_alignment="center"` to centre items in the container.
-
-Many of the Streamlit elements we introduce today also shave additional settings - see the [Streamlit documentation](https://docs.streamlit.io/develop/api-reference) to find out what else you can customise.
-
-{{< include code/try/_container.qmd >}}
-
-
-
-
-## Improving layout: `st.columns`
-
-:::: {.columns}
-
-::: {.column width="40%"}
-
-<br>
-
-We can use `st.columns()` to create containers that are side-by-side.
-
-We specify the number of columns we want, and it returns a list of container objects which we can add elements to using the `with` notation.
-
-<br>
-
-Let's place our consultation length inputs in columns.
-
-:::
-
-::: {.column width="60%"}
-
-```{.python code-line-numbers="15,17,26"}
-{{< include code/simple/inputs_container_columns.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_columns.qmd >}}
-
-
-
-
-## Improving layout: `st.expander`
-
-:::: {.columns}
-
-::: {.column width="30%"}
-
-<br><br>
-
-`st.expander()` can be used to hide optional data.
-
-Let's hide the dataframe with results from individual replications.
-
-:::
-
-::: {.column width="70%"}
-
-```{.python code-line-numbers="44"}
-{{< include code/simple/run_layout_expander.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_expander.qmd >}}
-
-
-
-
-## Improving layout: `st.space`
-
-:::: {.columns}
-
-::: {.column width="30%"}
-
-<br><br>
-
-Use `st.space()` to add space between sections of the app.
-
-Set `size` to adjust the spacing. The default is `"small"`.
-
-:::
-
-::: {.column width="70%"}
-
-```{.python code-line-numbers="51,84,99"}
-{{< include code/simple/run_layout_expander_space.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_space.qmd >}}
-
-
-
-
-## Reset button
-
-:::: {.columns}
-
-::: {.column width="50%"}
-
-<br>
-
-If we refresh the browser page, it will reset our app. However, users may not realise this, and may be unsure how to reset it.
-
-We can make it easy for them by adding a reset button.
-
-<br>
-
-The updated code is on the right - lets work through it...
-
-:::
-
-::: {.column width="50%"}
-
-```{.python}
-{{< include ../app/singlepage/app.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_reset.qmd >}}
-
-
-
-
-## Reset button {.slide data-menu-title="Reset button step 1: reset widgets function"}
-
-:::: {.columns}
-
-::: {.column width="50%"}
-
-<br><br>
-
-**1. Reset widgets function**
-
-The new `reset_widgets()` function replaces the value of each input in the session state using `DEAFULTS`.
-
-`DEFAULTS` is a new dictionary at the start of the script. It holds the default value for every input widget.
-
-:::
-
-::: {.column width="50%"}
-
-```{.python code-line-numbers="7-20"}
-{{< include ../app/singlepage/app.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_reset.qmd >}}
-
-
-
-
-## Reset button {.slide data-menu-title="Reset button step 2: use DEFAULTS"}
-
-:::: {.columns}
-
-::: {.column width="50%"}
-
-<br><br>
-
-**2. Use `DEFAULTS`**
-
-Since we've add `DEFAULTS`, it makes sense to use this when creating each input widget, rather than repeat the default for each item twice.
-
-:::
-
-::: {.column width="50%"}
-
-```{.python code-line-numbers="30,44,52,59,66,79,87"}
-{{< include ../app/singlepage/app.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_reset.qmd >}}
-
-
-
-
-## Reset button {.slide data-menu-title="Reset button step 3: add button"}
-
-:::: {.columns}
-
-::: {.column width="50%"}
-
-<br>
-
-**3. Add button**
-
-To place a reset button next to "Run simulation", wrap both in a container with `horizontal=True`.
-
-Assign the run button to `run` so you can use it later. For the reset button, set `on_click=reset_widgets`, so clicking it calls the reset function.
-
-:::
-
-::: {.column width="50%"}
-
-```{.python code-line-numbers="91-95"}
-{{< include ../app/singlepage/app.py >}}
-```
-
-:::
-
-::::
-
-{{< include code/try/_reset.qmd >}}
-
-
-
-
-## Callbacks
-
-`on_click=reset_widgets` is known as a **callback** in Streamlit.
-
-A callback is a function that Streamlit runs when the user interacts with a widget. Here that means clicking the button.
-
-::: {.fragment}
-
-Callbacks are not unique to buttons. Most input widgets accept an `on_change` argument that works the same way. The callback runs when the user changes the widget's value.
-
-:::
 
 
 
@@ -2000,7 +1747,7 @@ Create an `app.py` script and work through these steps:
 
 1. Create input widgets so users can choose the model parameters.
 2. Create a button to run the model with their chosen inputs.
-3. Display results of the simulation (e.g., via text, figures and tables).
+3. Display results of the simulation (e.g., via text, metric cards, figures and tables).
 
 :::
 
@@ -2022,7 +1769,6 @@ Create an `app.py` script and work through these steps:
 >
 > * Add `st.spinner()` to show when the simulation is running. If your simulation is too quick to show it, you can add `from time import time; time.sleep(1)`.
 > * This model is the same as the one from Module 2F Exercise 2. Use your animation code from that exercise to generate and display an animation within the app
-> * Instead of printing the mean / SD / 90th percentile / etc. with `st.write()`, try instead using `st.grid()` and `grid.metric()` to display the results as metric cards.
 
 :::
 

@@ -5,15 +5,9 @@
 ```{.python .stlite-try}
 {{< include code/simple/app_header.py >}}
 
-{{< include code/simple/input_iat.py >}}
+{{< include code/simple/title.py >}}
 
-{{< include code/simple/input_consultation.py >}}
-
-{{< include code/simple/input_nurses.py >}}
-
-{{< include code/simple/input_cost.py >}}
-
-{{< include code/simple/input_sim.py >}}
+{{< include code/simple/input_sidebar.py >}}
 
 {{< include code/simple/run_button_metric.py >}}
 ```
