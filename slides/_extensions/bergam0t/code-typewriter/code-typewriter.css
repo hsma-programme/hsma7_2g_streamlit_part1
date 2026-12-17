@@ -1,0 +1,123 @@
+/* Only the first version is shown; the script animates it through the rest */
+.reveal .code-typewriter .ct-hidden {
+  display: none;
+}
+
+/* The step fragments only drive the animation and take up no space */
+.reveal .code-typewriter .ct-step {
+  display: none;
+}
+
+/* fit-width: the window is as wide as the widest version, which the script
+   measures; until then, as wide as the version shown. The width goes on the
+   version, not the code, so Quarto's copy button stays in the window's corner */
+.reveal .code-typewriter[data-ct-fit="true"] .ct-version {
+  width: var(--ct-code-width, fit-content);
+  max-width: 100%;
+}
+
+.reveal .code-typewriter[data-ct-fit="true"][data-ct-align="center"] .ct-version {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Dim the lines that haven't changed. Quarto's line-highlight plugin has the
+   same rule, so this matches code-line-numbers; repeated here in case that
+   plugin's stylesheet isn't loaded */
+.reveal .code-typewriter div.sourceCode pre code.has-line-highlights > span:not(.highlight-line) {
+  opacity: 0.4;
+}
+
+.reveal .code-typewriter div.sourceCode pre code > span {
+  transition: opacity 0.25s ease;
+}
+
+.reveal .code-typewriter .ct-caret {
+  display: inline-block;
+  width: 0;
+  height: 1.1em;
+  margin-right: -2px;
+  border-left: 2px solid currentColor;
+  vertical-align: text-bottom;
+  animation: ct-blink 1s steps(1) infinite;
+}
+
+@keyframes ct-blink {
+  50% {
+    border-color: transparent;
+  }
+}
+
+/* Typed code. Its style is set inline from the typed-* options; this lets it
+   fade when typed-lasts is a time */
+.reveal .code-typewriter .ct-mark {
+  transition: color 0.6s ease, background-color 0.6s ease;
+}
+
+/* Captions: only the current version's while stepping, in a space as tall as
+   the tallest, which the script measures */
+.reveal .code-typewriter .ct-captions {
+  margin-top: 0.5em;
+  font-size: 0.8em;
+}
+
+.reveal .code-typewriter:not(.ct-complete) .ct-captions {
+  min-height: var(--ct-caption-height, 0);
+}
+
+.reveal .code-typewriter .ct-caption {
+  display: none;
+}
+
+.reveal .code-typewriter .ct-caption.ct-current {
+  display: flow-root;
+  animation: ct-caption-in 0.3s ease;
+}
+
+.reveal .code-typewriter .ct-caption > p:first-child {
+  margin-top: 0;
+}
+
+.reveal .code-typewriter .ct-caption > p:last-child {
+  margin-bottom: 0;
+}
+
+@keyframes ct-caption-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Steps off and print: every caption, as a numbered list */
+.reveal .code-typewriter.ct-complete .ct-captions {
+  padding-left: 1.5em;
+}
+
+.reveal .code-typewriter.ct-complete .ct-caption:not(.ct-empty) {
+  display: list-item;
+  list-style: decimal outside;
+  animation: none;
+}
+
+/* A lone caption isn't numbered */
+.reveal .code-typewriter.ct-complete .ct-captions.ct-single {
+  padding-left: 0;
+}
+
+.reveal .code-typewriter.ct-complete .ct-single .ct-caption:not(.ct-empty) {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal .code-typewriter .ct-caret {
+    animation: none;
+  }
+
+  .reveal .code-typewriter .ct-mark {
+    transition: none;
+  }
+
+  .reveal .code-typewriter .ct-caption.ct-current {
+    animation: none;
+  }
+}

@@ -1,0 +1,7 @@
+title: Fragment Toggle
+author: Sammi Rosser
+version: 0.1.0
+quarto-required: ">=1.4.0"
+contributes:
+  filters:
+    - fragment-toggle.lua

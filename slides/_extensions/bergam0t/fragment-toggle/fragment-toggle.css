@@ -1,0 +1,66 @@
+/* fragment-toggle */
+
+/* With steps off there is no current fragment, so styles that dim everything
+   but the current one would leave content half-faded. Show it in full. */
+.reveal.fragments-off .slides section .fragment.fade-in-then-semi-out,
+.reveal.fragments-off .slides section .fragment.semi-fade-out {
+  opacity: 1 !important;
+}
+
+/* Quarto's stepped code-line-numbers: hide the per-step copies and show every
+   line highlighted in any step on the original block (marked by the script) */
+.reveal.fragments-off div.sourceCode pre > code.fragment-toggle-step {
+  display: none !important;
+}
+
+.reveal.fragments-off div.sourceCode pre > code.fragment-toggle-merged > span {
+  opacity: 0.4;
+}
+
+.reveal.fragments-off div.sourceCode pre > code.fragment-toggle-merged > span.fragment-toggle-line {
+  opacity: 1;
+}
+
+/* A short notice when the setting changes, or when a remembered "off" setting
+   is restored on load */
+.fragment-toggle-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 2.5em;
+  transform: translate(-50%, 0.5em);
+  z-index: 100;
+  padding: 0.5em 1.1em;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.85);
+  color: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.fragment-toggle-toast.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.fragment-toggle-toast kbd {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 0 0.3em;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.9em;
+  text-align: center;
+}
+
+/* Hide the notice from printed and PDF output */
+@media print {
+  .fragment-toggle-toast {
+    display: none !important;
+  }
+}

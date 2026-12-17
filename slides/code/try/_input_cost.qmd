@@ -1,0 +1,7 @@
+::: {.try-app}
+```{.python .stlite-try open-code="true"}
+import streamlit as st
+
+{{< include code/simple/input_cost.py >}}
+```
+:::

@@ -3,6 +3,7 @@ st.number_input(
     min_value=3.0,
     max_value=9.0,
     value=6.0,
+    step=0.1,
     key="mean_nurse_consult_time",
 )
 
