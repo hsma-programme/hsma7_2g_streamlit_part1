@@ -1940,9 +1940,23 @@ Adding an upload button for others to supply their own data.
 
 ::: {.column width="60%"}
 
+So how do we deploy on community cloud? First, we need to make sure we've included instructions on the packages the app needs...
+
+<br>
+
+:::{.fragment}
 **1. Add a `requirements.txt` file.**
 
 List the packages your app needs, including any specific versions. Save it in the repository root or alongside the app's Python file.
+
+```
+simpy==4.1.2
+numpy==2.5.3
+pandas==3.0.6
+sim-tools==1.3.0
+streamlit==1.67.0
+```
+:::
 
 :::
 
@@ -1950,25 +1964,19 @@ List the packages your app needs, including any specific versions. Save it in th
 
 :::
 
-::: {.column width="35%"}
-
-Example `requirements.txt`:
-
-```
-{{< include ../app/singlepage/requirements.txt >}}
-```
-
-:::
-
-:::
+::: {.column .fragment width="35%"}
 
 <br>
 
-::: {.fragment}
+::: {.callout-tip title="Supported package managers"}
 
 Community cloud also supports `uv.lock`, `Pipfile`, `environment.yml` and `pyproject.toml`. Just choose one to use. `requirements.txt` is the default choice.
 
 We will set the Python version separately in Community Cloud's settings later.
+
+:::
+
+:::
 
 :::
 
@@ -2004,8 +2012,89 @@ We will set the Python version separately in Community Cloud's settings later.
 
 
 
+## Enter details: repository
 
-## Deploying on Community Cloud {.slide data-menu-title="Deploying step 5: app now live"}
+![](images/details_repo.png)
+
+First, it requires the name of your repository.
+
+This can just be a GitHub URL - for example: \
+`https://github.com/hsma-programme/hsma7_2g_streamlit_part1`
+
+Alternatively, you can provide just the repository owner and name - for example: \
+`hsma-programme/hsma7_2g_streamlit_part1`
+
+
+
+
+## Enter details: branch
+
+![](images/details_branch.png)
+
+Next is the branch. By default this is set to `main`.
+
+Typically, you won't need to change this. `main` is the standard branch on GitHub.
+
+
+
+## Enter details: main file path
+
+![](images/details_path.png)
+
+"Main file path" is the path used to run your app.
+
+:::: {.columns}
+
+::: {.column .fragment}
+
+So if you run it with:
+
+```{.bash}
+streamlit run app.py
+```
+
+The your main file path is `app.py`.
+
+:::
+
+::: {.column .fragment}
+
+If meanwhile you run your app like:
+
+```{.bash}
+streamlit run app/streamlit_app.py
+```
+
+Then your main file path would be `app/streamlit_app.py`.
+
+:::
+
+::::
+
+
+
+## Enter details: app URL
+
+![](images/details_url.png)
+
+The app url will always end with `streamlit.app`.
+
+You can choose the rest of the URL. By default, it will create a URL with various unique characters. You can change this to your desired URL.
+
+
+
+
+## Enter details: deploy
+
+![](images/details_deploy.png)
+
+We are now ready to click deploy.
+
+> **Note:** Under advanced settings, we can set the Python version and provide an app secrets file. We can also do this from the settings once deployed, which we will show in a moment.
+
+
+
+## Success!
 
 Your new app will now be live! You can manage apps at <https://share.streamlit.io/> under "My apps". Click "⋮" next to app to view options (e.g., reboot, settings).
 
@@ -2015,7 +2104,7 @@ Your new app will now be live! You can manage apps at <https://share.streamlit.i
 
 
 
-## Deploying on Community Cloud {.slide data-menu-title="Deploying step 6: python version"}
+## Choosing the Python version
 
 Under "Settings", you can choose the Python version.
 
