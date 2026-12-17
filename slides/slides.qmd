@@ -57,9 +57,9 @@ pyodide-popup:             # Python "Try it" buttons (.pyodide-try)
 
 Session 2G: Creating a DES interface with Streamlit - Part 1
 
-[Sammi Rosser - Presenter, session content editor]{style="color: #7ac943;"}
+[Sammi Rosser - Presenter]{style="color: #7ac943;"}
 
-[Amy Heather - Session content creator]{style="color: #7ac943;"}
+[*Slides created by Amy Heather and Sammi Rosser*]{style="color: #497828;"}
 
 [**We are DEStined for app development**]{style="color: #ffe600;"}
 
@@ -532,7 +532,7 @@ Dedicated commands for different text styles, or `st.write()` for general-purpos
 
 
 
-## Inputs: number
+## Widgets: `st.number_input`
 
 Widgets are interactive controls that let users provide input.
 
@@ -581,7 +581,41 @@ Set the increment with `step`.
 
 
 
-## Inputs: text
+## Widgets: `st.slider`
+
+Drag a slider to set a numeric value.
+
+This is created in the same way as `st.number_input`: set the prompt with `label`, the limits with `min_value` and `max_value`, the starting value with `value`, and the increment with `step`.
+
+<br>
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+```{.python}
+{{< include code/fundamentals/slider.py >}}
+```
+
+:::
+
+::: {.column width="50%" .fragment}
+
+```{stlite-python}
+{{< include code/fundamentals/slider.py >}}
+```
+
+
+:::
+
+::::
+
+{{< include code/try/_slider.qmd >}}
+
+
+
+
+## Widgets: `st.text_input`
 
 Similarly, we can allow users to type text using `st.text_input()`.
 
@@ -617,85 +651,9 @@ Using an empty quote `""` means we start with no default.
 
 
 
-# Exercise 1
-
-
-
-
-## Exercise 1
-
-:::: {.columns}
-
-::: {.column width="55%"}
-::: {style="font-size: 70%"}
-
-Create and run a simple Streamlit app.
-
-It should have a title.
-
-It should ask the user for their:
-
-* Name
-* Monthly take home pay
-* Housing costs
-* Food costs
-* Utility costs
-
-It should then display:
-
-* Their name
-* Percentage of their monthly take home pay that is spent on housing
-* Amount of money they have left after all costs are accounted for
-
-*Don't worry if it errors until all inputs are entered.*
-
-*Starter code: `exercises/exercise1/`*
-
-:::
-:::
-
-::: {.column width="5%"}
-
-:::
-
-::: {.column width="40%"}
-
-::: {style="display: flex; justify-content: flex-end;"}
-::: {.value-box icon="fa-solid fa-clock" icon-position="left" icon-size="2em" min-height="0" padding="0.4rem 1rem" width="350px"}
-?? minutes + ?? minute break
-:::
-:::
-
-::: {style="font-size: 70%"}
-
-> **Extensions**
->
-> * Add conditional logic so nothing is calculated or displayed until all details are entered (check the docs for what each input returns when empty)
-> * Use `st.error`, `st.warning` and `st.success` to flag housing spend over a threshold (e.g. >50% red, >33% amber)
-> * Add tooltips or placeholders to inputs
-> * Add upper and lower limits to each field
-> * Add images or videos
-> * Suggest spending splits based on income
-
-:::
-
-:::
-
-::::
-
-
-
-
-# Streamlit: widgets and session state
-
-
-
-
 ## Widgets: `st.radio`
 
-Let's look at some more widgets that allow users to provide input.
-
-For example, `st.radio` lets users choose one option from a list.
+`st.radio` lets users choose one option from a list.
 
 :::: {.columns}
 
@@ -761,40 +719,6 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 ::::
 
 {{< include code/try/_pills.qmd >}}
-
-
-
-
-## Widgets: `st.slider` and `st.number_input`
-
-Drag a slider to set a numeric value.
-
-This is created in the same was as `st.number_input`: set the prompt with `label`, the limits with `min_value` and `max_value`, the starting value with `value`, and the increment with `step`.
-
-<br>
-
-:::: {.columns}
-
-::: {.column width="50%"}
-
-```{.python}
-{{< include code/fundamentals/slider.py >}}
-```
-
-:::
-
-::: {.column width="50%" .fragment}
-
-```{stlite-python}
-{{< include code/fundamentals/slider.py >}}
-```
-
-
-:::
-
-::::
-
-{{< include code/try/_slider.qmd >}}
 
 
 
@@ -981,6 +905,77 @@ We recommend this approach - a key - as it provides a simple, consistent way to 
 :::
 
 ::::
+
+
+
+
+# Exercise 1
+
+
+
+
+## Exercise 1
+
+:::: {.columns}
+
+::: {.column width="55%"}
+::: {style="font-size: 80%"}
+
+Create and run a simple Streamlit app.
+
+<br>
+
+It should have a title.
+
+It should ask the user for their:
+
+(1)\ Name &nbsp; (2) Monthly take home pay &nbsp; (3) Housing costs &nbsp; \
+(4) Food costs &nbsp; (5) Utility costs
+
+It should then display:
+
+* Their name
+* % of monthly take home pay that's spent on housing
+* Amount of money left after all costs
+
+<br>
+
+*Don't worry if it errors until all inputs are entered.*
+
+*Starter code: `exercises/exercise1/`*
+
+:::
+:::
+
+::: {.column width="5%"}
+
+:::
+
+::: {.column width="40%"}
+
+::: {style="display: flex; justify-content: flex-end;"}
+::: {.value-box icon="fa-solid fa-clock" icon-position="left" icon-size="2em" min-height="0" padding="0.4rem 1rem" width="350px"}
+?? minutes + ?? minute break
+:::
+:::
+
+::: {style="font-size: 70%"}
+
+> **Extensions**
+>
+> * Add conditional logic so nothing is calculated or displayed until all details are entered (check the docs for what each input returns when empty)
+> * Use `st.error`, `st.warning` and `st.success` to flag housing spend over a threshold (e.g. >50% red, >33% amber)
+> * Add tooltips or placeholders to inputs
+> * Add upper and lower limits to each field
+> * Add images or videos
+> * Suggest spending splits based on income
+
+:::
+
+:::
+
+::::
+
 
 
 
@@ -1272,7 +1267,7 @@ import streamlit as st
 
 ## Inputs: Consultation time
 
-We can follow exactly the same pattern for our **average nurse consultation length** and **standard deviation**.
+We can follow exactly the same pattern for our **average nurse consultation length** and **standard deviation**, using `st.number_input` this time.
 
 :::: {.columns}
 
