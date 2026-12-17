@@ -1,0 +1,4 @@
+/* gif-control: a GIF that replays when clicked */
+.reveal .slides img.gif-control-replay {
+  cursor: pointer;
+}

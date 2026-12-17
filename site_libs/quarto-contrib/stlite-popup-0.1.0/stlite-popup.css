@@ -1,0 +1,408 @@
+/* stlite-popup. The window sits on <body>, outside .reveal, so it is not
+   scaled with the slides and sizes are real screen pixels. */
+
+.stlite-popup {
+  /* The look of the window. Set any of these on .stlite-popup to restyle it */
+  --sp-font-size: 18px;
+  --sp-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sp-mono-font: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --sp-backdrop: rgba(0, 0, 0, 0.55);
+  --sp-radius: 12px;
+  --sp-width: 96vw;
+  --sp-height: 92vh;
+  /* The code's starting share of the width, while it is shown. Drag the line
+     between the code and the app to change it */
+  --sp-drawer-width: 40%;
+  /* The line between them, while pointed at or dragged */
+  --sp-divider-active: #3d8bd1;
+
+  --sp-bg: #1e2127;
+  --sp-surface: #282c34;
+  --sp-text: #e6e6e6;
+  --sp-muted: #9aa2b1;
+  --sp-border: #4b5263;
+  --sp-highlight: #2c313a;
+  --sp-app-bg: #ffffff;
+
+  --sp-button-bg: #3a3f4b;
+  --sp-button-hover: #4b5263;
+  --sp-button-border: #5c6370;
+  --sp-button-text: #fff;
+  --sp-run-bg: #2f6b3a;
+  --sp-run-hover: #3a8248;
+  --sp-run-border: #4c9a5b;
+  --sp-run-text: #fff;
+  --sp-edit-bg: #1f5f99;
+  --sp-edit-hover: #2671b5;
+  --sp-edit-border: #3d8bd1;
+  --sp-edit-text: #fff;
+
+  --sp-status-bg: #3a3f4b;
+  --sp-status-busy: #8a6d1d;
+  --sp-status-ready: #2f6b3a;
+  --sp-status-failed: #8f2d2d;
+  --sp-narrow-bg: #4a3f1f;
+
+  /* The editor */
+  --sp-editor-bg: var(--sp-surface);
+  --sp-editor-text: #abb2bf;
+  --sp-editor-panel: #21252b;
+  --sp-caret: #528bff;
+  --sp-selection: #3e4451;
+  --sp-gutter-text: #7d8799;
+  --sp-tooltip-bg: #353a42;
+
+  /* Syntax colours in the editor */
+  --sp-syntax-keyword: #c678dd;
+  --sp-syntax-name: #e06c75;
+  --sp-syntax-function: #61afef;
+  --sp-syntax-constant: #d19a66;
+  --sp-syntax-number: #e5c07b;
+  --sp-syntax-type: #e5c07b;
+  --sp-syntax-operator: #56b6c2;
+  --sp-syntax-string: #98c379;
+  --sp-syntax-comment: #7d8799;
+  --sp-syntax-invalid: #ffffff;
+
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sp-backdrop);
+  font-family: var(--sp-font);
+  text-align: left;
+  line-height: 1.4;
+}
+
+/* Closed, but still laid out, so that the app keeps its size and is ready */
+.stlite-popup.is-closed {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.stlite-popup [hidden] {
+  display: none !important;
+}
+
+.stlite-popup .sp-panel {
+  display: flex;
+  flex-direction: column;
+  width: var(--sp-width);
+  height: var(--sp-height);
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  outline: none;
+}
+
+/* ---- Header and toolbar ------------------------------------------------ */
+
+.stlite-popup .sp-header,
+.stlite-popup .sp-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--sp-surface);
+  font-size: 16px;
+}
+
+.stlite-popup .sp-title {
+  min-width: 0;
+  font-weight: 700;
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stlite-popup .sp-spacer {
+  flex: 1;
+}
+
+.stlite-popup .sp-status {
+  max-width: 40ch;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sp-status-bg);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stlite-popup .sp-status.is-starting,
+.stlite-popup .sp-status.is-loading {
+  background: var(--sp-status-busy);
+}
+
+.stlite-popup .sp-status.is-ready {
+  background: var(--sp-status-ready);
+}
+
+.stlite-popup .sp-status.is-failed {
+  background: var(--sp-status-failed);
+}
+
+.stlite-popup .sp-button {
+  padding: 5px 14px;
+  border: 1px solid var(--sp-button-border);
+  border-radius: 6px;
+  background: var(--sp-button-bg);
+  color: var(--sp-button-text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.stlite-popup .sp-button:hover {
+  background: var(--sp-button-hover);
+}
+
+.stlite-popup .sp-button.sp-small {
+  padding: 5px 10px;
+}
+
+.stlite-popup .sp-zoom {
+  min-width: 3.2em;
+  color: var(--sp-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.stlite-popup .sp-button.sp-edit {
+  background: var(--sp-edit-bg);
+  border-color: var(--sp-edit-border);
+  color: var(--sp-edit-text);
+  font-weight: 700;
+}
+
+.stlite-popup .sp-button.sp-edit:hover {
+  background: var(--sp-edit-hover);
+}
+
+.stlite-popup .sp-button.sp-run-button {
+  background: var(--sp-run-bg);
+  border-color: var(--sp-run-border);
+  color: var(--sp-run-text);
+  font-weight: 700;
+}
+
+.stlite-popup .sp-button.sp-run-button:hover {
+  background: var(--sp-run-hover);
+}
+
+.stlite-popup .sp-hint {
+  color: var(--sp-muted);
+  font-size: 14px;
+}
+
+/* ---- Code and app ------------------------------------------------------ */
+
+.stlite-popup .sp-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.stlite-popup .sp-drawer {
+  display: none;
+  flex-direction: column;
+  flex: 0 0 var(--sp-drawer-width);
+  min-width: 0;
+  background: var(--sp-editor-bg);
+}
+
+.stlite-popup.is-editing .sp-drawer {
+  display: flex;
+}
+
+/* A thin line, with room either side of it to grab */
+.stlite-popup .sp-divider {
+  display: none;
+  flex: none;
+  width: 7px;
+  background: linear-gradient(to right, transparent 3px, var(--sp-border) 3px 4px, transparent 4px);
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.stlite-popup.is-editing .sp-divider {
+  display: block;
+}
+
+.stlite-popup .sp-divider:hover,
+.stlite-popup .sp-divider:focus-visible,
+.stlite-popup.is-resizing .sp-divider {
+  background: var(--sp-divider-active);
+}
+
+/* While dragging, the app's iframe must not take the pointer */
+.stlite-popup.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.stlite-popup.is-resizing .sp-frame {
+  pointer-events: none;
+}
+
+.stlite-popup .sp-editor {
+  flex: 1;
+  min-height: 0;
+  font-size: var(--sp-font-size);
+}
+
+.stlite-popup .sp-narrow {
+  flex: none;
+  padding: 8px 14px;
+  background: var(--sp-narrow-bg);
+  font-size: 14px;
+}
+
+.stlite-popup .sp-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 8px 14px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: var(--sp-editor-bg);
+  color: var(--sp-text);
+  font-family: var(--sp-mono-font);
+  font-size: var(--sp-font-size);
+  tab-size: 4;
+}
+
+.stlite-popup .cm-editor {
+  height: 100%;
+}
+
+.stlite-popup .cm-scroller {
+  font-family: var(--sp-mono-font);
+}
+
+.stlite-popup .sp-app {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--sp-app-bg);
+}
+
+.stlite-popup .sp-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.stlite-popup .sp-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  font-size: 20px;
+  text-align: center;
+}
+
+.stlite-popup .sp-loading-note {
+  max-width: 40ch;
+  color: var(--sp-muted);
+  font-size: 15px;
+}
+
+.stlite-popup .sp-spinner {
+  width: 36px;
+  height: 36px;
+  border: 4px solid var(--sp-border);
+  border-top-color: var(--sp-text);
+  border-radius: 50%;
+  animation: sp-spin 0.9s linear infinite;
+}
+
+@keyframes sp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stlite-popup .sp-spinner {
+    animation: none;
+  }
+}
+
+/* ---- On the slides ----------------------------------------------------- */
+
+.reveal .stlite-popup-try-wrap {
+  margin: 0.4em 0;
+}
+
+.reveal .stlite-popup-warmup-wrap {
+  margin: 0.4em 0;
+}
+
+.reveal button.stlite-popup-try,
+.reveal button.stlite-popup-warmup {
+  padding: 0.25em 1em;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--r-link-color, #2a76dd);
+  font: inherit;
+  font-size: 0.7em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reveal button.stlite-popup-try::before {
+  content: "▶ ";
+}
+
+/* A warm-up button shows how starting Python is going */
+.reveal button.stlite-popup-warmup::before {
+  content: "◌ ";
+}
+
+.reveal button.stlite-popup-warmup[data-state="starting"],
+.reveal button.stlite-popup-warmup[data-state="loading"] {
+  cursor: progress;
+}
+
+.reveal button.stlite-popup-warmup[data-state="starting"]::before,
+.reveal button.stlite-popup-warmup[data-state="loading"]::before {
+  content: "◔ ";
+}
+
+.reveal button.stlite-popup-warmup[data-state="ready"],
+.reveal button.stlite-popup-warmup[data-state="busy"] {
+  color: var(--sp-warmup-ready, #3fb950);
+}
+
+.reveal button.stlite-popup-warmup[data-state="ready"]::before,
+.reveal button.stlite-popup-warmup[data-state="busy"]::before {
+  content: "● ";
+}
+
+.reveal button.stlite-popup-warmup[data-state="failed"] {
+  color: var(--sp-warmup-failed, #f85149);
+}
+
+.reveal button.stlite-popup-try:hover,
+.reveal button.stlite-popup-warmup:hover {
+  background: rgba(127, 127, 127, 0.18);
+}

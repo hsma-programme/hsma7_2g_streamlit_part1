@@ -1,0 +1,184 @@
+/* deck-search: the Search tab of the slide menu (☰) */
+
+/* Tab icon (Bootstrap Icons "search", MIT). Quarto's
+   `.slide-menu-toolbar .fas::before` rule sizes it like the other tabs. */
+.slide-menu-wrapper .slide-menu-toolbar .fa-deck-search::before {
+  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="white" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>');
+}
+
+/* ---- Panel ---------------------------------------------------------------- */
+
+.slide-menu-wrapper .deck-search-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.deck-search-ui {
+  font-size: 16px;
+  line-height: 1.4;
+  color: #aaa;
+  text-align: left;
+}
+
+.deck-search-ui .deck-search-box {
+  padding: 12px 12px 6px;
+}
+
+.deck-search-ui .deck-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 15px;
+  color: #fff;
+  background: #222;
+  border: 1px solid #555;
+  border-radius: 5px;
+  outline: none;
+}
+
+.deck-search-ui .deck-search-input:focus {
+  border-color: #aaa;
+}
+
+.deck-search-ui .deck-search-status {
+  padding: 0 14px 8px;
+  font-size: 12px;
+  color: #999;
+}
+
+/* Reset the theme's list styles (`.reveal ul` is inline-block with a margin) */
+.deck-search-ui .deck-search-results {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: solid 1px #555;
+}
+
+.deck-search-ui .deck-search-result {
+  display: block;
+  margin: 0;
+  padding: 9px 14px;
+  border-bottom: solid 1px #555;
+  cursor: pointer;
+}
+
+.deck-search-ui .deck-search-result::before,
+.deck-search-ui .deck-search-result::marker {
+  content: none;
+}
+
+.deck-search-ui .deck-search-result.is-selected {
+  background-color: #222;
+  color: #fff;
+}
+
+.deck-search-ui .deck-search-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.deck-search-ui .deck-search-number {
+  flex: none;
+  min-width: 1.6em;
+  color: #999;
+}
+
+.deck-search-ui .deck-search-title {
+  color: #ddd;
+  overflow-wrap: anywhere;
+}
+
+.deck-search-ui .is-selected .deck-search-title {
+  color: #fff;
+}
+
+.deck-search-ui .deck-search-title.is-untitled {
+  font-style: italic;
+}
+
+.deck-search-ui .deck-search-tag {
+  flex: none;
+  margin-left: auto;
+  padding: 0 5px;
+  font-size: 11px;
+  border: 1px solid #666;
+  border-radius: 3px;
+}
+
+.deck-search-ui .deck-search-snippet {
+  margin-top: 3px;
+  padding-left: calc(1.6em + 6px);
+  font-size: 13px;
+  color: #999;
+  overflow-wrap: anywhere;
+}
+
+.deck-search-ui .is-selected .deck-search-snippet {
+  color: #ccc;
+}
+
+.deck-search-ui mark {
+  padding: 0 1px;
+  color: #000;
+  background-color: #ff6;
+  border-radius: 2px;
+}
+
+.deck-search-ui .deck-search-hint {
+  flex: none;
+  padding: 7px 14px;
+  font-size: 11px;
+  color: #888;
+  border-top: solid 1px #555;
+}
+
+/* Undo the theme's <kbd> styles */
+.deck-search-ui .deck-search-hint kbd {
+  display: inline;
+  margin: 0;
+  padding: 0 4px;
+  font-family: monospace;
+  font-size: 11px;
+  line-height: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid #555;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+/* ---- Without a slide menu: a box in the corner ------------------------------ */
+
+.deck-search-floating {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 24px));
+  max-height: 70vh;
+  background-color: #333;
+  border-radius: 6px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.deck-search-floating[hidden] {
+  display: none;
+}
+
+/* ---- Matches on the slide ------------------------------------------------- */
+
+::highlight(deck-search) {
+  color: #000;
+  background-color: #ff6;
+}

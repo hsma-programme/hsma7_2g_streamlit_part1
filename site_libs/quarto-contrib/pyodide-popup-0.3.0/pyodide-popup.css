@@ -1,0 +1,468 @@
+/* pyodide-popup. The window sits on <body>, outside .reveal, so it is not
+   scaled with the slides and sizes are real screen pixels. */
+
+.pyodide-popup {
+  /* The look of the window. Set any of these on .pyodide-popup to restyle every
+     window, or on .pyodide-popup.your-class for the buttons given
+     popup-class="your-class" (.pyodide-popup.is-scratchpad for the scratchpad) */
+  --pp-font-size: 20px;
+  /* The editor's share of the window's height, until the line above Run is dragged */
+  --pp-editor-size: 38%;
+  --pp-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --pp-mono-font: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --pp-backdrop: rgba(0, 0, 0, 0.55);
+  --pp-radius: 12px;
+  /* --pp-color-scheme is left unset, so the deck's applies. Set it to light or
+     dark to match the scrollbars and checkboxes to the window */
+
+  --pp-bg: #1e2127;
+  --pp-surface: #282c34;
+  --pp-text: #e6e6e6;
+  --pp-muted: #9aa2b1;
+  --pp-border: #4b5263;
+  --pp-highlight: #2c313a;
+  --pp-accent: #61afef;
+
+  --pp-button-bg: #3a3f4b;
+  --pp-button-hover: #4b5263;
+  --pp-button-border: #5c6370;
+  --pp-button-text: #fff;
+  --pp-run-bg: #2f6b3a;
+  --pp-run-hover: #3a8248;
+  --pp-run-border: #4c9a5b;
+  --pp-run-text: #fff;
+  --pp-clear-bg: #b3541e;
+  --pp-clear-hover: #cc6325;
+  --pp-clear-border: #d9773f;
+  --pp-clear-text: #fff;
+
+  --pp-status-bg: #3a3f4b;
+  --pp-status-busy: #8a6d1d;
+  --pp-status-ready: #2f6b3a;
+  --pp-status-failed: #8f2d2d;
+  --pp-banner-bg: #4a3f1f;
+
+  --pp-stderr: #e5c07b;
+  --pp-error: #ff7b72;
+  --pp-result: #98c379;
+  --pp-placeholder: #7f8796;
+
+  /* The editor */
+  --pp-editor-bg: var(--pp-surface);
+  --pp-editor-text: #abb2bf;
+  --pp-editor-panel: #21252b;
+  --pp-caret: #528bff;
+  --pp-selection: #3e4451;
+  --pp-gutter-text: #7d8799;
+  --pp-tooltip-bg: #353a42;
+
+  /* Syntax colours in the editor */
+  --pp-syntax-keyword: #c678dd;
+  --pp-syntax-name: #e06c75;
+  --pp-syntax-function: #61afef;
+  --pp-syntax-constant: #d19a66;
+  --pp-syntax-number: #e5c07b;
+  --pp-syntax-type: #e5c07b;
+  --pp-syntax-operator: #56b6c2;
+  --pp-syntax-string: #98c379;
+  --pp-syntax-comment: #7d8799;
+  --pp-syntax-invalid: #ffffff;
+
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pp-backdrop);
+  /* Left as the deck's while the variable is unset */
+  color-scheme: var(--pp-color-scheme);
+  font-family: var(--pp-font);
+  text-align: left;
+  line-height: 1.4;
+}
+
+.pyodide-popup[hidden],
+.pyodide-popup [hidden] {
+  display: none !important;
+}
+
+.pyodide-popup .pp-panel {
+  display: flex;
+  flex-direction: column;
+  width: 92vw;
+  height: 90vh;
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  outline: none;
+}
+
+/* ---- Header and toolbar ------------------------------------------------ */
+
+.pyodide-popup .pp-header,
+.pyodide-popup .pp-toolbar,
+.pyodide-popup .pp-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--pp-surface);
+  font-size: 16px;
+}
+
+.pyodide-popup .pp-title {
+  font-weight: 700;
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pyodide-popup .pp-spacer {
+  flex: 1;
+}
+
+.pyodide-popup .pp-status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--pp-status-bg);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pyodide-popup .pp-status.is-loading,
+.pyodide-popup .pp-status.is-running {
+  background: var(--pp-status-busy);
+}
+
+.pyodide-popup .pp-status.is-ready {
+  background: var(--pp-status-ready);
+}
+
+.pyodide-popup .pp-status.is-failed {
+  background: var(--pp-status-failed);
+}
+
+.pyodide-popup .pp-button {
+  padding: 5px 14px;
+  border: 1px solid var(--pp-button-border);
+  border-radius: 6px;
+  background: var(--pp-button-bg);
+  color: var(--pp-button-text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pyodide-popup .pp-button:hover:not(:disabled) {
+  background: var(--pp-button-hover);
+}
+
+.pyodide-popup .pp-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pyodide-popup .pp-button.pp-clear {
+  padding: 8px 36px;
+  background: var(--pp-clear-bg);
+  border-color: var(--pp-clear-border);
+  color: var(--pp-clear-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.pyodide-popup .pp-button.pp-clear:hover {
+  background: var(--pp-clear-hover);
+}
+
+.pyodide-popup .pp-key {
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: 400 14px var(--pp-font);
+  opacity: 0.85;
+}
+
+.pyodide-popup .pp-button.pp-run-button {
+  background: var(--pp-run-bg);
+  border-color: var(--pp-run-border);
+  color: var(--pp-run-text);
+  font-weight: 700;
+}
+
+.pyodide-popup .pp-button.pp-run-button:hover {
+  background: var(--pp-run-hover);
+}
+
+.pyodide-popup .pp-hint {
+  color: var(--pp-muted);
+  font-size: 14px;
+}
+
+.pyodide-popup .pp-banner {
+  background: var(--pp-banner-bg);
+}
+
+/* ---- Transcript -------------------------------------------------------- */
+
+.pyodide-popup .pp-transcript {
+  flex: 1 1 55%;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 14px;
+  font-size: var(--pp-font-size);
+}
+
+.pyodide-popup .pp-log:empty::before {
+  content: "Output appears here.";
+  color: var(--pp-placeholder);
+}
+
+.pyodide-popup .pp-run {
+  margin-bottom: 14px;
+}
+
+.pyodide-popup .pp-run.is-pending {
+  opacity: 0.75;
+}
+
+.pyodide-popup pre {
+  margin: 0 0 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  width: auto;
+  font-family: var(--pp-mono-font);
+  font-size: var(--pp-font-size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pyodide-popup pre.pp-code {
+  padding: 4px 10px;
+  border-left: 3px solid var(--pp-accent);
+  color: var(--pp-muted);
+  max-height: 8.5em;
+  overflow: auto;
+}
+
+.pyodide-popup pre.pp-stderr {
+  color: var(--pp-stderr);
+}
+
+.pyodide-popup pre.pp-error {
+  color: var(--pp-error);
+}
+
+.pyodide-popup pre.pp-note {
+  color: var(--pp-muted);
+  font-style: italic;
+}
+
+.pyodide-popup pre.pp-result {
+  color: var(--pp-result);
+}
+
+.pyodide-popup .pp-html {
+  overflow-x: auto;
+}
+
+.pyodide-popup .pp-html table {
+  border-collapse: collapse;
+  margin: 4px 0;
+  color: inherit;
+  font-size: var(--pp-font-size);
+}
+
+.pyodide-popup .pp-html th,
+.pyodide-popup .pp-html td {
+  padding: 3px 12px;
+  border: 1px solid var(--pp-border);
+  text-align: right;
+}
+
+.pyodide-popup .pp-html th {
+  background: var(--pp-highlight);
+}
+
+.pyodide-popup .pp-figure {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 6px 0;
+  background: #fff;
+  border-radius: 4px;
+}
+
+/* Sized to fit in the transcript without scrolling */
+.pyodide-popup .pp-plotly {
+  height: 40vh;
+  min-height: 260px;
+  margin: 6px 0;
+  overflow-x: auto;
+}
+
+.pyodide-popup .pp-plotly-plot {
+  height: 100%;
+}
+
+/* ---- Splitter between output and editor -------------------------------- */
+
+/* A wide target that takes up no room: its negative margins overlap the
+   output and the toolbar */
+.pyodide-popup .pp-splitter {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  height: 10px;
+  margin: -5px 0;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
+}
+
+/* The line, shown while it can be dragged */
+.pyodide-popup .pp-splitter::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 2px;
+  background: transparent;
+}
+
+/* A grip in the middle, so the line can be found */
+.pyodide-popup .pp-splitter::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 48px;
+  height: 4px;
+  margin-left: -24px;
+  border-radius: 2px;
+  background: var(--pp-border);
+}
+
+.pyodide-popup .pp-splitter:hover::before,
+.pyodide-popup .pp-splitter:focus-visible::before,
+.pyodide-popup.is-resizing .pp-splitter::before,
+.pyodide-popup .pp-splitter:hover::after,
+.pyodide-popup .pp-splitter:focus-visible::after,
+.pyodide-popup.is-resizing .pp-splitter::after {
+  background: var(--pp-accent);
+}
+
+.pyodide-popup.is-resizing {
+  cursor: row-resize;
+  user-select: none;
+}
+
+/* ---- Editor ------------------------------------------------------------ */
+
+.pyodide-popup .pp-editor {
+  flex: 0 0 var(--pp-editor-size);
+  min-height: 0;
+  border-top: 1px solid var(--pp-border);
+  background: var(--pp-editor-bg);
+  font-size: var(--pp-font-size);
+}
+
+.pyodide-popup .pp-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 8px 14px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: var(--pp-editor-bg);
+  color: var(--pp-text);
+  font-family: var(--pp-mono-font);
+  font-size: var(--pp-font-size);
+  tab-size: 4;
+}
+
+.pyodide-popup .cm-editor {
+  height: 100%;
+}
+
+.pyodide-popup .cm-scroller {
+  font-family: var(--pp-mono-font);
+}
+
+/* ---- On the slides ----------------------------------------------------- */
+
+.reveal .pyodide-popup-try-wrap {
+  margin: 0.4em 0;
+}
+
+.reveal button.pyodide-popup-try {
+  padding: 0.25em 1em;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--r-link-color, #2a76dd);
+  font: inherit;
+  font-size: 0.7em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reveal button.pyodide-popup-try::before {
+  content: "▶ ";
+}
+
+.reveal button.pyodide-popup-try:hover {
+  background: rgba(127, 127, 127, 0.18);
+}
+
+.pyodide-popup-corner {
+  position: fixed;
+  left: 50px;
+  bottom: 10px;
+  z-index: 30;
+  padding: 2px 8px;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.15);
+  color: #888;
+  font: 700 13px system-ui, sans-serif;
+  opacity: 0.35;
+  cursor: pointer;
+}
+
+/* Past the chalkboard's own buttons, when it is in use */
+body:has(.slide-chalkboard-buttons) .pyodide-popup-corner {
+  left: 130px;
+}
+
+.pyodide-popup-corner:hover,
+.pyodide-popup-corner:focus-visible {
+  opacity: 1;
+}
+
+.print-pdf .pyodide-popup-try-wrap,
+.print-pdf .pyodide-popup-corner {
+  display: none !important;
+}
+
+@media print {
+  .pyodide-popup,
+  .pyodide-popup-corner,
+  .pyodide-popup-try-wrap {
+    display: none !important;
+  }
+}
