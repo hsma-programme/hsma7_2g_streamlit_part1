@@ -1890,8 +1890,45 @@ It is a free platform that allows you to share a Streamlit web app from a GitHub
 
 ::: {.fragment}
 
-In practice: best suited to lightweight demonstrations and dashboards, and not for computationally intensive models or very high numbers of visitors.
+In practice: best suited to lightweight demonstrations and dashboards, and not for computationally intensive models or very high numbers of visitors. It is a good first step in our deployment journey.
 
+:::
+
+
+
+
+## Streamlit Community Cloud: data considerations
+
+**Anything a user enters or uploads is processed on Streamlit's servers**, likely outside the UK.
+
+:::: {.columns}
+
+::: {.column .fragment}
+
+✅ **Usually fine for DES apps**
+
+We typically use only model parameters, which are aggregate data.
+
+:::
+
+::: {.column .fragment}
+
+⚠️ **Where it becomes a problem**
+
+Adding an upload button for others to supply their own data.
+
+:::
+
+::::
+
+<br>
+
+:::{.value-box .fragment color="bg-red" font-size="100%"}
+**Never upload patient-level or identifiable data to a Community Cloud app.**
+:::
+
+::: {.fragment}
+**If in doubt, check with your Information Governance team first.**
 :::
 
 
