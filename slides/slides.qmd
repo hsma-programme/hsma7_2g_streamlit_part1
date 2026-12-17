@@ -532,13 +532,170 @@ Dedicated commands for different text styles, or `st.write()` for general-purpos
 
 
 
-## Widgets: `st.radio`
+## Inputs: number
 
 Widgets are interactive controls that let users provide input.
 
+For example, `st.number_input` allows users to type a number.
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+::: {.fragment .code-step}
+Set the prompt with `label`
+:::
+
+::: {.fragment .code-step}
+Set the limits with `min_value` and `max_value`.
+:::
+
+::: {.fragment .code-step}
+Set the starting value with `value`.
+:::
+
+::: {.fragment .code-step}
+Set the increment with `step`.
+:::
+
+:::
+
+::: {.column width="50%"}
+
+```{.python code-line-style="focus:3|focus:4|focus:5-6|focus:7|focus:8" code-line-style-preset="emphasis" code-line-style-follow=".code-step"}
+{{< include code/fundamentals/number.py >}}
+```
+
+:::
+
+::::
+
+<br>
+
+```{stlite-python}
+{{< include code/fundamentals/number.py >}}
+```
+
+{{< include code/try/_number.qmd >}}
+
+
+
+
+## Inputs: text
+
+Similarly, we can allow users to type text using `st.text_input()`.
+
+Here we again set the prompt with `label` and can set a starting value with `value`.
+
+Using an empty quote `""` means we start with no default.
+
+<br>
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+```{.python}
+{{< include code/fundamentals/text_input.py >}}
+```
+
+:::
+
+::: {.column width="50%"}
+
+```{stlite-python}
+{{< include code/fundamentals/text_input.py >}}
+```
+
+
+:::
+
+::::
+
+{{< include code/try/_text_input.qmd >}}
+
+
+
+
+# Exercise 1
+
+
+
+
+## Exercise 1
+
+:::: {.columns}
+
+::: {.column width="55%"}
+::: {style="font-size: 70%"}
+
+Create and run a simple Streamlit app.
+
+It should have a title.
+
+It should ask the user for their:
+
+* Name
+* Monthly take home pay
+* Housing costs
+* Food costs
+* Utility costs
+
+It should then display:
+
+* Their name
+* Percentage of their monthly take home pay that is spent on housing
+* Amount of money they have left after all costs are accounted for
+
+*Don't worry if it errors until all inputs are entered.*
+
+*Starter code: `exercises/exercise1/`*
+
+:::
+:::
+
+::: {.column width="5%"}
+
+:::
+
+::: {.column width="40%"}
+
+::: {style="display: flex; justify-content: flex-end;"}
+::: {.value-box icon="fa-solid fa-clock" icon-position="left" icon-size="2em" min-height="0" padding="0.4rem 1rem" width="350px"}
+?? minutes + ?? minute break
+:::
+:::
+
+::: {style="font-size: 70%"}
+
+> **Extensions**
+>
+> * Add conditional logic so nothing is calculated or displayed until all details are entered (check the docs for what each input returns when empty)
+> * Use `st.error`, `st.warning` and `st.success` to flag housing spend over a threshold (e.g. >50% red, >33% amber)
+> * Add tooltips or placeholders to inputs
+> * Add upper and lower limits to each field
+> * Add images or videos
+> * Suggest spending splits based on income
+
+:::
+
+:::
+
+::::
+
+
+
+
+# Streamlit: widgets and session state
+
+
+
+
+## Widgets: `st.radio`
+
+Let's look at some more widgets that allow users to provide input.
+
 For example, `st.radio` lets users choose one option from a list.
-
-
 
 :::: {.columns}
 
@@ -563,8 +720,6 @@ Set the starting position with `index` (`0` selects the first option).
 ```{.python code-line-style="focus:3|focus:4|focus:5|focus:6" code-line-style-preset="emphasis" code-line-style-follow=".code-step"}
 {{< include code/fundamentals/radio.py >}}
 ```
-
-
 
 :::
 
@@ -609,18 +764,21 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 
 
+
 ## Widgets: `st.slider` and `st.number_input`
 
-Drag a slider or type a number to set a numeric value.
+Drag a slider to set a numeric value.
 
-Set the prompt with `label`, the limits with `min_value` and `max_value`, the starting value with `value`, and the increment with `step`.
+This is created in the same was as `st.number_input`: set the prompt with `label`, the limits with `min_value` and `max_value`, the starting value with `value`, and the increment with `step`.
+
+<br>
 
 :::: {.columns}
 
 ::: {.column width="50%"}
 
 ```{.python}
-{{< include code/fundamentals/numeric.py >}}
+{{< include code/fundamentals/slider.py >}}
 ```
 
 :::
@@ -628,7 +786,7 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 ::: {.column width="50%" .fragment}
 
 ```{stlite-python}
-{{< include code/fundamentals/numeric.py >}}
+{{< include code/fundamentals/slider.py >}}
 ```
 
 
@@ -636,7 +794,7 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 
 ::::
 
-{{< include code/try/_numeric.qmd >}}
+{{< include code/try/_slider.qmd >}}
 
 
 
@@ -647,12 +805,14 @@ Now, it's all well and good being able to select these things - but it's not muc
 
 We've got two options:
 
+<br>
+
 :::: {.value-box-row align="center" min-height="50px"}
-::: {.value-box .fragment}
+::: {.value-box .fragment font-size="100%"}
 Access the chosen value through [**a variable**]{style="color:yellow"}
 :::
 
-::: {.value-box .fragment .fade-in-then-semi-out}
+::: {.value-box .fragment .fade-in-then-semi-out font-size="100%"}
 Access the chosen value through `st.session_state`
 :::
 ::::

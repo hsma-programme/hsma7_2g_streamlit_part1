@@ -1,0 +1,5 @@
+::: {.try-app}
+```{.python .stlite-try open-code="true"}
+{{< include code/fundamentals/number.py >}}
+```
+:::
