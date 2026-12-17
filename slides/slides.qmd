@@ -1347,14 +1347,11 @@ We can use it here to explain what the hourly cost should include.
 <br>
 :::
 
-
 ```{stlite-python}
 import streamlit as st
 
 {{< include code/simple/input_cost.py >}}
 ```
-
-[The funny Â symbol is just a quirk of how we display streamlit apps in slides - it won't happen in your apps]{style="color:grey;font-size:75%;"}
 
 {{< include code/try/_input_cost.qmd >}}
 
