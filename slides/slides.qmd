@@ -807,7 +807,7 @@ st.slider(
     max_value=10,
     value=2,
     step=1,
-    )
+)
 ```
 
 ```{.python}
@@ -1171,6 +1171,17 @@ from model import Param, Trial
 
 
 
+## Introducing the app
+
+At the start of our app page, we'll include a title and some introductory text.
+
+```{.python}
+{{< include code/simple/title.py >}}
+```
+
+
+
+
 ## Get inputs from the user
 
 **Which model parameters should users be able to change?**
@@ -1265,6 +1276,8 @@ import streamlit as st
 {{< include code/try/_input_iat.qmd >}}
 
 
+
+
 ## Inputs: Consultation time
 
 We can follow exactly the same pattern for our **average nurse consultation length** and **standard deviation**, using `st.number_input` this time.
@@ -1329,6 +1342,8 @@ import streamlit as st
 {{< include code/try/_input_nurses.qmd >}}
 
 
+
+
 ## Inputs: Hourly cost
 
 All widgets have a `help` parameter.
@@ -1354,6 +1369,9 @@ import streamlit as st
 ```
 
 {{< include code/try/_input_cost.qmd >}}
+
+
+
 
 ## Inputs: Simulation
 
@@ -1410,7 +1428,7 @@ This would just run the model with the defaults from the [params class]{.code-pe
 
 ```{.python}
 params = Param(
-  mean_patient_inter=st.session_state.mean_patient_inter,
+    mean_patient_inter=st.session_state.mean_patient_inter,
 )
 
 trial = Trial(param=params)
@@ -1421,8 +1439,8 @@ So we instead override that default with our slider value.
 
 ```{.python}
 params = Param(
-  mean_patient_inter=st.session_state.mean_patient_inter,
-  mean_nurse_consult_time=st.session_state.mean_nurse_consult_time,
+    mean_patient_inter=st.session_state.mean_patient_inter,
+    mean_nurse_consult_time=st.session_state.mean_nurse_consult_time,
 )
 
 trial = Trial(param=params)
@@ -1458,13 +1476,146 @@ Changing an input reruns the script, but we only want to run the simulation when
 
 ## Displaying simulation results
 
-Previously we printed results to the terminal. We can display similar text in our app.
+Previously we printed results to the terminal. We could display similar text in our app.
 
 ```{.python code-line-numbers="15-37"}
 {{< include code/simple/run_button_print.py >}}
 ```
 
 {{< include code/try/_display.qmd >}}
+
+
+
+
+## `st.metric`
+
+However, a nicer way of showing this same information, instead of a block of text, is to use metric cards. These can be created using `st.metric`.
+
+There are just two important inputs: `label` and `value`.
+
+<br>
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+```{.python}
+{{< include code/fundamentals/metric.py >}}
+```
+
+:::
+
+::: {.column width="50%"}
+
+```{stlite-python}
+{{< include code/fundamentals/metric.py >}}
+```
+
+
+:::
+
+::::
+
+{{< include code/try/_metric.qmd >}}
+
+
+
+
+## `st.metric`: icons and borders
+
+We can customise the appearance of our metric. For example, here we add:
+
+::: {.fragment .code-step}
+`icon`: Displayed next to the metric label. \
+Can be an emoji or an icon from the [Material Symbols font library](https://fonts.google.com/icons?icon.set=Material+Symbols&icon.style=Rounded).
+:::
+
+::: {.fragment .code-step}
+`border`: Set to `True` or `False`, to decide whether to show a border around the metric container.
+:::
+
+<br>
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+```{.python code-line-style="focus:0|focus:6|focus:7" code-line-style-preset="emphasis" code-line-style-follow=".code-step"}
+{{< include code/fundamentals/metric_custom.py >}}
+```
+
+:::
+
+::: {.column width="50%" .fragment}
+
+```{stlite-python}
+{{< include code/fundamentals/metric_custom.py >}}
+```
+
+
+:::
+
+::::
+
+{{< include code/try/_metric_custom.qmd >}}
+
+
+
+
+## `st.grid`
+
+In streamlit 1.67, they introduced `st.grid` as an easy way to organised repeated metric cards.
+
+:::{.fragment}
+We set up the grid with `st.grid()`. Each card can then created using `grid.metric()`.
+:::
+
+:::{.fragment}
+`st.grid()` will automatically resize, or you can set the number of columns you want using `st.grid(columns=2)`, for example.
+:::
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+<br>
+
+```{.python}
+{{< include code/fundamentals/grid.py >}}
+```
+
+:::
+
+::: {.column width="50%"}
+
+![](images/grid.png)
+
+:::
+
+::::
+
+[As of December 2026, the latest stlite works with 1.65, so it is not possible to preview this interactively in the slides]{style="color:grey;font-size:75%;"}
+
+
+
+
+## Add metric cards to our app
+
+We can use this syntax to add a grid of metric cards to our app.
+
+::: {.code-typewriter}
+
+```{.python}
+{{< include code/simple/run_button_print.py >}}
+```
+
+```{.python}
+{{< include code/simple/run_button_metric.py >}}
+```
+
+:::
+
+{{< include code/try/_display_grid.qmd >}}
 
 
 
