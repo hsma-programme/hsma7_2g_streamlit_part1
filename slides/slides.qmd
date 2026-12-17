@@ -2084,13 +2084,41 @@ You can choose the rest of the URL. By default, it will create a URL with variou
 
 
 
+## Enter details: advanced settings
+
+:::: {.columns}
+
+::: {.column width="40%"}
+
+![](images/details_advanced.png){height=550}
+
+:::
+
+::: {.column width="60%"}
+
+<br>
+
+If you click "Advanced settings", you will see two options:
+
+<br>
+
+**Python version** - make sure this matches the version you are using, to avoid errors.
+
+<br>
+
+**Secrets** - we haven't covered these yet, but they are variables and secrets used by your app (e.g., for connecting to databases).
+
+:::
+
+::::
+
+
 ## Enter details: deploy
 
 ![](images/details_deploy.png)
 
 We are now ready to click deploy.
 
-> **Note:** Under advanced settings, we can set the Python version and provide an app secrets file. We can also do this from the settings once deployed, which we will show in a moment.
 
 
 
@@ -2104,13 +2132,52 @@ Your new app will now be live! You can manage apps at <https://share.streamlit.i
 
 
 
-## Choosing the Python version
+## My apps
 
-Under "Settings", you can choose the Python version.
+:::: {.columns}
 
-By default, it will use the latest supported by Community Cloud.
+::: {.column width="40%"}
 
-![](images/cloud_settings.png){height="400px"}
+<br><br><br>
+
+You can view and manage your apps on Streamlit Community Cloud by going to the "My apps" tab.
+
+Each app will be listed there.
+
+:::
+
+::: {.column width="60%"}
+
+![](images/my_apps.png)
+:::
+
+::::
+
+
+
+
+## Reboot
+
+Your app **redeploys automatically** whenever you push changes to the branch it's deployed from.
+
+:::{.fragment}
+However, you can also reboot it manually from the "My apps" page. Click the triple dot next to an app to see a menu of options. One of them is **Reboot**.
+
+![](images/reboot.png){height=250}
+:::
+
+::: {.fragment}
+This is usually not necessary, but worth trying if you see odd behaviour, for example after **adding a new package to `requirements.txt`**.
+:::
+
+
+
+
+## Settings
+
+From "My apps", you can also go to the settings for each app.
+
+![](images/settings.png){height=400}
 
 
 
