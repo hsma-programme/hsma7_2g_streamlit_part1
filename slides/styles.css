@@ -2,15 +2,29 @@
 /* Showcase slide
 /* ---------------------------------------------------------------------- */
 
-/* Tighten spacing on showcase slides */
-.reveal .slides section.showcase > p {
-  margin-top: 0;
-  margin-bottom: 8px;
+/* Tighten spacing on showcase slides, set height, and add border */
+.reveal .slides section.showcase img {
+  margin: 0;
+  padding: 0;
+  display: block;
+  height: 560px;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  border: 6px solid #333;
+  border-radius: 12px;
+  box-sizing: border-box;
 }
 
 .reveal .slides section.showcase img {
   margin: 0;
   padding: 0;
+  display: block;
+  object-fit: contain;
+  border: 6px solid #333;
+  border-radius: 12px;
+  box-sizing: border-box;
 }
 
 /* Remove any additional figure-wrapper spacing */

@@ -266,19 +266,11 @@ It is widely used and in very active development.
 
 ::: {.r-stack}
 
-![](images/example_amu.png){height=570px}
+![](images/example_amu.png)
 
-![](images/example_amu_charts.png){.fragment height=570px}
+![](images/example_amu_charts.png){.fragment}
 
 :::
-
-
-
-## DES app showcase: elective surgery{.showcase visibility="hidden"}
-
-TODO: Not currently working
-
-<https://gstt-hands-waitlist.streamlit.app/>
 
 
 
@@ -289,11 +281,11 @@ TODO: Not currently working
 
 ::: {.r-stack}
 
-![](images/example_stroke.png){height=570px}
+![](images/example_stroke.png)
 
-![](images/example_stroke_metrics.png){.fragment height=570px}
+![](images/example_stroke_metrics.png){.fragment}
 
-![](images/example_stroke_charts.png){.fragment height=570px}
+![](images/example_stroke_charts.png){.fragment}
 
 :::
 
@@ -306,9 +298,9 @@ TODO: Not currently working
 
 ::: {.r-stack}
 
-![](images/example_nonel.png){height=570px}
+![](images/example_nonel.png)
 
-![](images/example_nonel_compare.png){.fragment height=570px}
+![](images/example_nonel_compare.png){.fragment}
 
 :::
 
@@ -321,9 +313,9 @@ TODO: Not currently working
 
 ::: {.r-stack}
 
-![](images/example_urgent.png){height=570px}
+![](images/example_urgent.png)
 
-![](images/example_urgent_plot.png){.fragment height=570px}
+![](images/example_urgent_plot.png){.fragment}
 
 :::
 
@@ -334,16 +326,86 @@ TODO: Not currently working
 
 <https://playground.hsma.co.uk/>
 
-![](images/example_playground.png){height=570px}
+![](images/example_playground.png)
 
 
 
 
-## DES app showcase: vidigi examples {.showcase visibility="hidden"}
-
-TODO
+## DES app showcase: vidigi examples {.showcase}
 
 <https://simpy-visualisation.streamlit.app/>
+
+::: {.r-stack}
+
+![](images/example_simpy_vis.png)
+
+![](images/example_simpy_vis_vidigi.png){.fragment}
+
+![](images/example_simpy_vis_booking.png){.fragment}
+
+![](images/example_simpy_vis_booking_vidigi.png){.fragment}
+
+:::
+
+
+
+
+## Other apps
+
+Today, we'll be focusing on using streamlit for DES.
+
+But you can also use it for lots of other things!
+
+Here's a few more examples...
+
+
+
+
+## Other app showcase: eFIT tool {.showcase}
+
+<https://efit-tool.streamlit.app/>
+
+::: {.r-stack}
+
+![](images/example_efit1.png)
+
+![](images/example_efit2.png){.fragment}
+
+:::
+
+
+
+
+## Other app showcase: demand forecasting {.showcase}
+
+<https://demand-forecast-tool.streamlit.app/>
+
+::: {.r-stack}
+
+![](images/example_forecast1.png)
+
+![](images/example_forecast2.png){.fragment}
+
+![](images/example_forecast3.png){.fragment}
+
+:::
+
+
+
+
+## Other app showcase: thrombolysis decisions {.showcase}
+
+<https://samuel3.streamlit.app/thrombolysis_decisions>
+
+::: {.r-stack}
+
+![](images/example_thrombolysis1.png)
+
+![](images/example_thrombolysis2.png){.fragment}
+
+![](images/example_thrombolysis3.png){.fragment}
+
+:::
 
 
 
