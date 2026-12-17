@@ -395,7 +395,7 @@ Here's a few more examples...
 
 ## Other app showcase: thrombolysis decisions {.showcase}
 
-<https://samuel3.streamlit.app/thrombolysis_decisions>
+<https://samuel3.streamlit.app/>
 
 ::: {.r-stack}
 
@@ -490,13 +490,9 @@ Let's start with text: a title, a header and a subheader.
 
 App:
 
-![](images/st_headers.png)
-
-<!--
 ```{stlite-python}
 {{< include code/fundamentals/headings.py >}}
 ```
--->
 
 :::
 
@@ -523,13 +519,9 @@ Dedicated commands for different text styles, or `st.write()` for general-purpos
 
 ::: {.column width="50%" .fragment}
 
-![](images/st_text.png)
-
-<!--
 ```{stlite-python}
 {{< include code/fundamentals/text.py >}}
 ```
--->
 
 :::
 
@@ -568,7 +560,6 @@ Set the starting position with `index` (`0` selects the first option).
 
 ::: {.column width="50%"}
 
-<!-- ![](images/st_radio.png) -->
 ```{.python code-line-style="focus:3|focus:4|focus:5|focus:6" code-line-style-preset="emphasis" code-line-style-follow=".code-step"}
 {{< include code/fundamentals/radio.py >}}
 ```
@@ -605,9 +596,6 @@ Use `label` and `options` as before, but set the starting choice with `default` 
 
 ::: {.column width="50%" .fragment}
 
-<!-- ![](images/st_pills_seg.png) -->
-
-
 ```{stlite-python}
 {{< include code/fundamentals/pills.py >}}
 ```
@@ -638,9 +626,6 @@ Set the prompt with `label`, the limits with `min_value` and `max_value`, the st
 :::
 
 ::: {.column width="50%" .fragment}
-<!--
-![](images/st_slider_input.png) -->
-
 
 ```{stlite-python}
 {{< include code/fundamentals/numeric.py >}}
@@ -1116,8 +1101,6 @@ We'll write `st.session_state.mean_patient_inter` to access the value.
 
 <br>
 
-<!-- ![](images/inputs_arrivals.png) -->
-
 ```{stlite-python}
 import streamlit as st
 
@@ -1142,9 +1125,6 @@ We can follow exactly the same pattern for our **average nurse consultation leng
 :::
 
 ::: {.column width="40%"}
-
-<!-- ![](images/inputs_consultation.png) -->
-
 
 ```{stlite-python}
 import streamlit as st
@@ -1177,9 +1157,6 @@ Let's use a different input type for the number of nurses.
 :::
 
 ::: {.column width="45%"}
-
-<!-- ![](images/inputs_nurses.png) -->
-
 
 ```{stlite-python}
 import streamlit as st
@@ -1244,15 +1221,11 @@ Note that because we passed integers for the min, max and default value, our def
 
 ::: {.column width="45%"}
 
-<!-- ![](images/inputs_simulation.png) -->
-
-
 ```{stlite-python}
 import streamlit as st
 
 {{< include code/simple/input_sim.py >}}
 ```
-
 
 :::
 
