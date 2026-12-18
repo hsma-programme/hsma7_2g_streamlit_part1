@@ -2182,6 +2182,69 @@ From "My apps", you can also go to the settings for each app.
 
 
 
+## Settings: Python version
+
+You mostly won't need to change anything in settings - but it is handy if you forget to choose the right Python version when deploying the app, as you can set it from here.
+
+By default, it will use the latest supported by Community Cloud.
+
+![](images/cloud_settings.png){height="380px"}
+
+
+
+
+## Manage app
+
+When you have logged into Streamlit Community Cloud and open one of your deployed apps, you should see a black "Manage app" button in the bottom corner of the screen.
+
+![](images/manage_app.png){height=450}
+
+
+
+
+## Logs
+
+:::: {.columns}
+
+::: {.column width="60%"}
+
+<br><br><br>
+
+When you click "Manage app", it opens the app logs.
+
+<br>
+
+:::{.fragment}
+The logs show the same sort of output you'd see in a terminal when running the app locally.
+:::
+
+<br>
+
+:::{.fragment}
+On first launch, expect to see packages being installed.
+:::
+
+<br>
+
+:::{.fragment}
+If something goes wrong, the logs may show error messages that help you resolve the issue.
+:::
+
+:::
+
+::: {.column width="40%"}
+
+![](images/logs.png){height=650}
+
+<br>
+
+:::
+
+::::
+
+
+
+
 # Exercise 2
 
 
